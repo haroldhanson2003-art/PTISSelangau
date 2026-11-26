@@ -139,12 +139,18 @@
         callback: handleCredential,
         auto_select: false
       });
-      google.accounts.id.renderButton(document.getElementById('authButton'), {
+      // Lebar butang Google mesti mengikut bekas. Nilai tetap 280 lebih lebar
+      // daripada kad pada telefon, jadi butang terkeluar dan dipotong di kanan.
+      const holder = document.getElementById('authButton');
+      const avail = holder && holder.clientWidth ? holder.clientWidth : 280;
+      const btnWidth = Math.max(200, Math.min(400, Math.floor(avail)));
+      google.accounts.id.renderButton(holder, {
         theme: 'filled_black',
         size: 'large',
         shape: 'pill',
         text: 'signin_with',
-        width: 280
+        logo_alignment: 'left',
+        width: btnWidth
       });
     }).catch(function (err) {
       showError(err.message);

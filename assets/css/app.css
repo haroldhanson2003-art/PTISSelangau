@@ -3615,3 +3615,23 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   filter: invert(.75) sepia(.2) saturate(2);
   cursor: pointer;
 }
+
+/* ------------------------------------------------- v2.3.5 · butang Google */
+
+/* Butang GIS dirender sebagai div/iframe berlebar tetap. Kunci supaya ia
+   tidak boleh terkeluar dari kad pada mana-mana lebar skrin. */
+.auth-button {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.auth-button > div,
+.auth-button iframe {
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+.auth-card { overflow: hidden; }
