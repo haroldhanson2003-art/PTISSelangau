@@ -569,11 +569,22 @@
       if (found) found.count += 1;
     });
     const max = Math.max.apply(null, months.map(function (m) { return m.count; }).concat([1]));
+    const total = months.reduce(function (sum, m) { return sum + m.count; }, 0);
+    if (!total) {
+      return '<div class="chart-empty">' +
+        '<p class="chart-empty-title">Tiada pergerakan direkod</p>' +
+        '<p class="chart-empty-note">Enam bulan terakhir belum mempunyai rekod pergerakan. Rekod baharu akan muncul di sini.</p>' +
+        '<div class="chart-empty-axis" aria-hidden="true">' +
+          months.map(function (m) { return '<span>' + UI.esc(m.label) + '</span>'; }).join('') +
+        '</div>' +
+      '</div>';
+    }
     return '<div class="bars">' + months.map(function (m) {
       const h = Math.max(4, Math.round((m.count / max) * 100));
-      return '<div class="bar-col" title="' + m.count + UI.esc(m.label) + ' pergerakan">' +
+      const zero = m.count === 0 ? ' is-zero' : '';
+      return '<div class="bar-col' + zero + '" title="' + m.count + UI.esc(m.label) + ' pergerakan">' +
         '<span class="bar-value">' + m.count + '</span>' +
-        '<div class="bar-track"><div class="bar-fill" style="height:' + h + '%"></div></div>' +
+        '<div class="bar-track"><div class="bar-fill' + zero + '" style="height:' + h + '%"></div></div>' +
         '<span class="bar-label">' + m.label + '</span>' +
         '</div>';
     }).join('') + '</div>';
