@@ -3671,3 +3671,28 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .auth-button > div,
 .auth-button iframe { max-width: 100% !important; }
 .auth-card { overflow: hidden; }
+
+/* ------------------------------------------------- v2.3.8 · kad log masuk */
+
+/* Butang Google (GIS) mempunyai lebar minimum sendiri ±350px walaupun
+   `width` diminta lebih kecil. Kad 360px hanya memberi 308px ruang, jadi
+   butang sentiasa terpotong. Beri kad ruang yang cukup. */
+.auth-card {
+  max-width: 412px;
+  padding: 30px 20px;
+  overflow: hidden;
+}
+@media (max-width: 440px) {
+  .auth-card { max-width: 100%; padding: 26px 14px; }
+}
+.auth-button {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.auth-button > div,
+.auth-button iframe { max-width: 100% !important; }
