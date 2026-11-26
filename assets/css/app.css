@@ -4247,3 +4247,27 @@ body.auth-page {
 .auth-or {
   margin: 4px 0 2px;
 }
+
+/* ------------------------------------- v2.4.7 · nota fungsi utama (4 baris) */
+
+/* Senarai kini empat modul, bukan tiga nota. Ketatkan jarak supaya panel
+   masih muat tanpa menolak pengaki keluar. */
+.auth-notes li {
+  padding: 8px 2px;
+  gap: 10px;
+}
+.auth-notes strong { font-size: 11.8px; }
+.auth-notes small { font-size: 11.2px; }
+
+@media (max-height: 760px) and (min-width: 881px) {
+  .auth-brand { gap: 12px; }
+  .auth-brand h1 { font-size: 18px; }
+  .auth-notes li { padding: 6px 2px; }
+  .auth-brand-mark { width: 112px; }
+}
+
+/* ----------------------------------- v2.4.8 · kontras nombor modul */
+
+/* Nombor 01-04 terlalu malap (4.4:1). Dinaikkan ke emas yang lebih terang
+   supaya melepasi 4.5:1 pada latar panel jenama. */
+.auth-notes li > span { color: #b09a68; }
