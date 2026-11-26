@@ -159,6 +159,14 @@
         width: btnWidth
       });
       syncGoogleButtonWidth(holder);
+      // Jika GIS menolak origin ini (403 "origin is not allowed"), butang
+      // tidak akan muncul langsung. Beri mesej yang boleh difahami, bukan
+      // ruang kosong.
+      setTimeout(function () {
+        if (holder && !holder.querySelector('*') && !holder.childElementCount) {
+          showError('Butang log masuk Google tidak dapat dimuatkan. Alamat laman ini belum dibenarkan dalam tetapan Google. Hubungi pentadbir PTIS.');
+        }
+      }, 4000);
     }).catch(function (err) {
       showError(err.message);
     });
