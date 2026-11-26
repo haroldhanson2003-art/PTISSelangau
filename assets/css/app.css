@@ -4271,3 +4271,79 @@ body.auth-page {
 /* Nombor 01-04 terlalu malap (4.4:1). Dinaikkan ke emas yang lebih terang
    supaya melepasi 4.5:1 pada latar panel jenama. */
 .auth-notes li > span { color: #b09a68; }
+
+/* ==========================================================================
+   v2.5.1 · butang Google tanpa jalur putih
+   Iframe GIS membawa latar putihnya sendiri di sekeliling pil, dan ia tidak
+   boleh digayakan dari luar. Jadi iframe itu dibuat lutsinar (masih boleh
+   diklik) dan butang yang kelihatan ialah .auth-google-btn milik kita.
+   ========================================================================== */
+
+.auth-google {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  margin-top: 2px;
+}
+
+.auth-google-btn {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: #1f2124;
+  color: #eceff3;
+  font-size: 13.5px;
+  font-weight: 620;
+  letter-spacing: -.005em;
+  pointer-events: none;
+  user-select: none;
+}
+.auth-google-badge {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: #fff;
+  flex: none;
+}
+.auth-google-badge svg { width: 100%; height: 100%; display: block; }
+
+/* Lapisan klik: iframe GIS, lutsinar, menutup seluruh butang. */
+.auth-google-hit {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.auth-google-hit:hover { opacity: 0; }
+.auth-google-hit > div,
+.auth-google-hit iframe {
+  width: 100% !important;
+  height: 44px !important;
+  border: 0 !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+}
+
+/* Butang demo & nota kini sama lebar dengan butang Google. */
+.auth-demo,
+.auth-demo-note {
+  max-width: 100%;
+  margin-inline: 0;
+}
+.auth-demo { height: 44px; min-height: 44px; }
+
+/* Pengaki kad tidak lagi perlu var(--gsi-w). */
+:root { --gsi-w: 100%; }

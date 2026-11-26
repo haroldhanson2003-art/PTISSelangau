@@ -161,9 +161,10 @@
       syncGoogleButtonWidth(holder);
       // Jika GIS menolak origin ini (403 "origin is not allowed"), butang
       // tidak akan muncul langsung. Beri mesej yang boleh difahami, bukan
-      // ruang kosong.
+      // ruang kosong. Butang yang kelihatan ialah lapisan kita sendiri, jadi
+      // semak iframe GIS dengan tepat.
       setTimeout(function () {
-        if (holder && !holder.querySelector('*') && !holder.childElementCount) {
+        if (holder && !holder.querySelector('iframe')) {
           showError('Butang log masuk Google tidak dapat dimuatkan. Alamat laman ini belum dibenarkan dalam tetapan Google. Hubungi pentadbir PTIS.');
         }
       }, 4000);
