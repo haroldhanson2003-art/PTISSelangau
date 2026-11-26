@@ -3654,3 +3654,20 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   max-width: none !important;
 }
 .auth-card { overflow: hidden; }
+
+/* ------------------------------------------------- v2.3.7 · butang Google */
+
+/* Butang GIS `medium`/`large` mengikut lebar kad; jangan potong atau
+   melimpah keluar kad pada mana-mana lebar skrin. */
+.auth-button {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.auth-button > div,
+.auth-button iframe { max-width: 100% !important; }
+.auth-card { overflow: hidden; }
