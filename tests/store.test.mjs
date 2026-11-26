@@ -39,9 +39,22 @@ function createStore({ demo = false } = {}) {
   return context.Store;
 }
 
-test('an explicitly empty saved URL selects demo mode instead of restoring the default endpoint', () => {
+// Kontrak semasa: mod demo ialah flag berasingan (MODE_KEY), bukan URL kosong.
+// URL yang dikosongkan semasa mod live dipulihkan kepada titik akhir lalai
+// supaya sambungan Google Sheets tidak hilang secara senyap.
+test('an empty saved URL is repaired to the configured endpoint while live', () => {
   const store = createStore();
   store.saveConfig({ url: '' });
+
+  assert.notEqual(store.getConfig().url, '');
+  assert.equal(store.isRemote(), true);
+});
+
+test('demo mode comes from the mode flag, not from an empty URL', () => {
+  const store = createStore();
+  store.saveConfig({ url: '' });
+  store.setMode('demo');
+
   assert.equal(store.isRemote(), false);
   assert.equal(store.getConfig().url, '');
 });

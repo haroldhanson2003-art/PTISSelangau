@@ -1,0 +1,19 @@
+# Fail coretan / setempat yang tidak patut masuk repo awam
+.freebuff/
+node_modules/
+tools/_*.mjs
+scripts/_*
+*.bak
+*.bak-*
+*.orig
+*.log
+.env
+.env.*
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Sandaran data & eksport peribadi
+PTIS-sandaran-*.json
+*.csv
+!tests/**/*.csv
