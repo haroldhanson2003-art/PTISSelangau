@@ -3460,3 +3460,158 @@ main > * { animation: ptis-fade .28s ease-out both; }
 /* Panah modul: jangan tinggalkan sisa garis bila tidak di-hover */
 .module-go::after { opacity: 0; transition: width .2s, opacity .2s; }
 .module-card:hover .module-go::after { opacity: 1; }
+
+/* ==========================================================================
+   v2.3.4 · permukaan gelap untuk panel & modal
+   Sisa tema terang lama masih tertinggal pada kaki panel/modal dan beberapa
+   cip kecil: latar #fcfdff dengan teks butang gelap-terang di atasnya, jadi
+   bar bawah "Batal / Simpan Rekod" kelihatan putih dan teksnya hilang.
+   Blok ini menukar semua permukaan tersebut kepada palet gelap v2.2/v2.3.
+   ========================================================================== */
+
+:root { color-scheme: dark; }
+
+/* Kaki panel & modal: sumber laporan "terlalu putih, tidak boleh dibaca" */
+.panel-foot,
+.modal-foot {
+  background: linear-gradient(180deg, #0e1217, #0b0e12);
+  border-top: 1px solid rgba(255, 255, 255, .085);
+  box-shadow: 0 -10px 24px rgba(0, 0, 0, .38);
+}
+.panel-head,
+.modal-head {
+  background: #101418;
+  border-bottom-color: rgba(255, 255, 255, .085);
+}
+.panel-backdrop,
+.modal-backdrop { background: rgba(4, 6, 9, .62); }
+
+/* Butang dalam kaki: pastikan kontras pada latar gelap */
+.panel-foot .btn-ghost,
+.modal-foot .btn-ghost {
+  background: rgba(255, 255, 255, .045);
+  border-color: rgba(255, 255, 255, .14);
+  color: #dbe4ef;
+}
+.panel-foot .btn-ghost:hover,
+.modal-foot .btn-ghost:hover {
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(224, 168, 46, .38);
+  color: #fff;
+}
+.panel-foot .btn-primary,
+.modal-foot .btn-primary {
+  background: linear-gradient(180deg, #edb94b, #dda32c);
+  border-color: rgba(255, 255, 255, .10);
+  color: #17120a;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 6px 16px rgba(224, 168, 46, .16);
+}
+.panel-foot .btn-primary:hover:not(:disabled),
+.modal-foot .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f5c65c, #e3aa33);
+}
+.panel-foot .btn-danger-ghost,
+.modal-foot .btn-danger-ghost {
+  background: rgba(192, 57, 58, .12);
+  border-color: rgba(192, 57, 58, .4);
+  color: #f3b3b4;
+}
+
+/* Ikon & cip terang yang muncul dalam panel/modal serta halaman lain */
+.modal-icon {
+  background: rgba(224, 168, 46, .10);
+  color: var(--yellow-2);
+  box-shadow: inset 0 0 0 1px rgba(224, 168, 46, .16);
+}
+.modal-icon.is-danger {
+  background: rgba(192, 57, 58, .14);
+  color: #f3b3b4;
+  box-shadow: inset 0 0 0 1px rgba(192, 57, 58, .28);
+}
+.empty-icon {
+  background: rgba(255, 255, 255, .035);
+  color: #93a0b1;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+}
+.org-group-head span {
+  background: rgba(255, 255, 255, .05);
+  color: #9aa7b8;
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+.conn-badge--demo {
+  background: rgba(255, 255, 255, .05);
+  color: #a9b5c5;
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+.conn-badge--live {
+  background: rgba(103, 181, 138, .1);
+  color: #8fd6ab;
+  border: 1px solid rgba(103, 181, 138, .24);
+}
+.conn-badge--offline {
+  background: rgba(192, 57, 58, .12);
+  color: #f0a8a9;
+  border: 1px solid rgba(192, 57, 58, .26);
+}
+.inline-result--success {
+  background: rgba(103, 181, 138, .09);
+  color: #8fd6ab;
+  border: 1px solid rgba(103, 181, 138, .22);
+}
+.inline-result--error {
+  background: rgba(192, 57, 58, .10);
+  color: #f0a8a9;
+  border: 1px solid rgba(192, 57, 58, .26);
+}
+.inline-result--info {
+  background: rgba(122, 162, 214, .09);
+  color: #b9d3f3;
+  border: 1px solid rgba(122, 162, 214, .22);
+}
+.steps li > span {
+  background: rgba(224, 168, 46, .12);
+  color: #eec976;
+  box-shadow: inset 0 0 0 1px rgba(224, 168, 46, .18);
+}
+.steps code,
+.hint code {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(255, 255, 255, .10);
+  color: #cbd5e1;
+}
+.meta-list > div { border-bottom-color: rgba(255, 255, 255, .07); }
+.version-tag {
+  background: rgba(255, 255, 255, .05);
+  color: #a9b5c5;
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+.platform-hints > div {
+  border-color: rgba(255, 255, 255, .075);
+  color: #9aa7b8;
+}
+.platform-hints .ic { color: #97a4b6; }
+.about-tagline {
+  background: rgba(224, 168, 46, .06);
+  border-color: rgba(224, 168, 46, .22);
+  color: #e3cd9c;
+}
+.record-card:active { background: var(--surface-2); }
+
+/* Autofill pelayar: jangan cat putih pada medan gelap */
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus,
+.field textarea:-webkit-autofill,
+.field select:-webkit-autofill {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px #12161c inset;
+  caret-color: var(--text);
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* Medan fail asli (jika dipaparkan) & pilihan tarikh */
+input[type="file"] { color: var(--text-2); }
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(.75) sepia(.2) saturate(2);
+  cursor: pointer;
+}
