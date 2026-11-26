@@ -3696,3 +3696,554 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .auth-button > div,
 .auth-button iframe { max-width: 100% !important; }
+
+/* ==========================================================================
+   v2.4 · halaman log masuk (seni bina dua panel)
+   Panel kiri = identiti pasukan (mesh, arka emas, nota bernombor).
+   Panel kanan = kad log masuk. Butang Google dan butang demo diselaraskan
+   kepada satu lebar melalui --gsi-w yang diukur oleh auth.js.
+   ========================================================================== */
+
+body.auth-page {
+  background: #05070a;
+}
+
+.auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 3vw, 40px);
+  overflow-y: auto;
+  background:
+    radial-gradient(100% 80% at 12% 0%, rgba(224, 168, 46, .07), transparent 58%),
+    radial-gradient(90% 70% at 100% 100%, rgba(192, 57, 58, .05), transparent 62%),
+    #05070a;
+}
+
+.auth-shell {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0c1015;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, .62), inset 0 1px rgba(255, 255, 255, .035);
+}
+.auth-shell::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 2px;
+  background: linear-gradient(90deg,
+    rgba(224, 168, 46, .75),
+    rgba(192, 57, 58, .45) 46%,
+    rgba(224, 168, 46, .18) 78%,
+    transparent);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------- panel jenama */
+
+.auth-brand {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(26px, 3.4vw, 42px) clamp(22px, 3vw, 38px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background:
+    linear-gradient(160deg, #101820 0%, #0a0e13 58%, #070a0d 100%);
+  border-right: 1px solid rgba(255, 255, 255, .07);
+}
+.auth-brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(120% 90% at 100% 0%, #000 4%, transparent 68%);
+  -webkit-mask-image: radial-gradient(120% 90% at 100% 0%, #000 4%, transparent 68%);
+}
+.auth-brand::after {
+  content: "";
+  position: absolute;
+  right: -140px;
+  top: -170px;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  border: 1px solid rgba(224, 168, 46, .14);
+  box-shadow: 0 0 0 30px rgba(224, 168, 46, .03), 0 0 0 70px rgba(255, 255, 255, .012);
+  pointer-events: none;
+}
+.auth-brand > * { position: relative; z-index: 1; }
+
+.auth-brand-mark {
+  width: 148px;
+  margin-bottom: 2px;
+}
+.auth-brand-mark img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+}
+
+.auth-eyebrow {
+  display: block;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: #b79a5f;
+}
+
+.auth-brand h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.6vw, 31px);
+  font-weight: 690;
+  line-height: 1.16;
+  letter-spacing: -.035em;
+  color: #f3f6fa;
+}
+.auth-lede {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.7;
+  color: #97a4b6;
+  max-width: 40ch;
+}
+
+.auth-notes {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+  background: rgba(255, 255, 255, .06);
+  border-top: 1px solid rgba(255, 255, 255, .06);
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.auth-notes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 2px;
+  background: transparent;
+}
+.auth-notes li > span {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  color: #8a7752;
+  padding-top: 2px;
+  flex: none;
+}
+.auth-notes strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  color: #dde4ee;
+  letter-spacing: -.005em;
+}
+.auth-notes small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: #8592a4;
+}
+
+.auth-brand-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.auth-jdn {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.auth-jdn-dot {
+  width: 6px; height: 6px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--yellow-2);
+  box-shadow: 0 0 0 3px rgba(224, 168, 46, .13);
+  flex: none;
+}
+.auth-jdn strong {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  color: #e3e8ef;
+}
+.auth-jdn small {
+  display: block;
+  font-size: 10px;
+  color: #8592a5;
+}
+.auth-brand-version {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .08em;
+  color: #6d7a8c;
+}
+
+/* -------------------------------------------------------------- kad log masuk */
+
+.auth-card {
+  width: 100%;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-items: stretch;
+  text-align: left;
+  padding: clamp(26px, 3.4vw, 42px) clamp(22px, 3vw, 36px);
+  background: #0e1217;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.auth-card-head { display: grid; gap: 6px; }
+.auth-card-head h2 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 690;
+  letter-spacing: -.03em;
+  color: #f4f7fb;
+}
+.auth-card-head p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #97a4b6;
+}
+.auth-card-head strong {
+  font-weight: 650;
+  color: #cfd8e4;
+}
+
+/* Butang Google: bekas penuh, isi GIS ditengahkan. */
+.auth-button {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  overflow: visible;
+}
+
+.auth-error {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(192, 57, 58, .3);
+  background: rgba(192, 57, 58, .1);
+  color: #f3b3b4 !important;
+  font-size: 11.8px;
+  line-height: 1.5;
+}
+
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0;
+  color: #6f7c8e;
+}
+.auth-or::before,
+.auth-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .09), transparent);
+}
+.auth-or span {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: #78859a;
+}
+
+/* Butang demo diselaraskan dengan lebar butang Google (--gsi-w). */
+.auth-demo {
+  width: 100%;
+  max-width: var(--gsi-w, 100%);
+  height: 44px;
+  margin-inline: auto;
+  justify-content: center;
+  font-weight: 620;
+}
+.auth-demo-note {
+  margin: -6px 0 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #7f8c9e;
+  text-align: center;
+  max-width: var(--gsi-w, 100%);
+  margin-inline: auto;
+}
+
+.auth-card-foot {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.auth-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #75829a;
+}
+.auth-lock svg {
+  width: 13px;
+  height: 13px;
+  color: #b79a5f;
+}
+.auth-help {
+  font-size: 11.5px;
+  color: #8592a4;
+  background: none;
+  border: 0;
+  padding: 2px;
+  font: inherit;
+  font-size: 11.5px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.auth-help:hover { color: var(--yellow-2); }
+
+/* --------------------------------------------------------------- responsif */
+
+@media (max-width: 880px) {
+  .auth-gate { align-items: start; }
+  .auth-shell {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+    margin: auto 0;
+  }
+  .auth-brand {
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    gap: 10px;
+    padding-bottom: 22px;
+  }
+  .auth-brand-mark { width: 104px; }
+  .auth-brand h1 { font-size: 22px; max-width: 24ch; }
+  .auth-lede { display: none; }
+  .auth-notes { display: none; }
+  .auth-brand-foot { margin-top: 4px; }
+}
+
+@media (max-width: 480px) {
+  .auth-gate { padding: 10px; }
+  .auth-shell { border-radius: 14px; }
+  .auth-brand { padding: 18px 18px 16px; }
+  .auth-brand-mark { width: 88px; }
+  .auth-brand h1 { font-size: 19px; }
+  .auth-card { padding: 20px 18px 18px; }
+  .auth-card-head h2 { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-brand::after { display: none; }
+}
+
+/* ------------------------------------------- v2.4.1 · penggilap log masuk */
+
+/* Kontras teks kecil dinaikkan: sebelum ini kelabu terlalu gelap pada
+   latar #0e1217 dan sukar dibaca. */
+.auth-eyebrow { color: #c9a868; }
+.auth-notes small { color: #9aa7b8; }
+.auth-notes strong { color: #e7ecf3; }
+.auth-or span { color: #8e9bad; }
+.auth-or::before,
+.auth-or::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .14), transparent); }
+.auth-help { color: #9aa7b8; }
+.auth-card-head p { color: #a3b0c1; }
+.auth-demo-note { color: #8e9bad; }
+.auth-lock { color: #8592a6; }
+.auth-brand-version { color: #7d8a9d; }
+.auth-jdn small { color: #93a0b2; }
+
+/* Nota bernombor: jidar sekata (dulu jarak atas/bawah tidak seimbang). */
+.auth-notes {
+  display: grid;
+  gap: 0;
+  background: none;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  border-bottom: 0;
+}
+.auth-notes li {
+  padding: 10px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.auth-notes li:last-child { border-bottom: 0; }
+
+/* Kaki panel kiri: satu garis asas. */
+.auth-brand-foot {
+  align-items: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+}
+.auth-brand-version { line-height: 1.2; }
+
+/* Butang demo: kelihatan seperti butang sekunder, bukan pautan. */
+.auth-demo {
+  background: rgba(255, 255, 255, .055);
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: #e8eef6;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .05);
+}
+.auth-demo:hover {
+  background: rgba(255, 255, 255, .09);
+  border-color: rgba(224, 168, 46, .42);
+  color: #fff;
+}
+
+/* Logo: hadkan saiz supaya piksel aset tidak terlalu ketara. */
+.auth-brand-mark { width: 132px; }
+@media (max-width: 880px) { .auth-brand-mark { width: 96px; } }
+@media (max-width: 480px) { .auth-brand-mark { width: 80px; } }
+
+/* ------------------------------------------ v2.4.2 · tajuk panel jenama */
+
+/* Tajuk kini nama penuh pasukan (bukan slogan), jadi saiz dan jarak baris
+   dilaras supaya masih muat dalam panel tanpa menolak nota ke bawah. */
+.auth-brand h1 {
+  font-size: clamp(19px, 1.9vw, 23px);
+  line-height: 1.3;
+  letter-spacing: -.02em;
+  max-width: 26ch;
+}
+.auth-lede { max-width: 44ch; }
+
+@media (max-width: 880px) {
+  .auth-brand h1 { font-size: 18px; max-width: 30ch; }
+}
+@media (max-width: 480px) {
+  .auth-brand h1 { font-size: 16.5px; }
+}
+
+/* --------------------------------------- v2.4.3 · jajaran dalam kad log masuk */
+
+/* Semua teks dalam kad dijajarkan kiri supaya seragam dengan tajuk;
+   butang kekal penuh mengikut lebar butang Google. */
+.auth-demo-note,
+.auth-card-foot {
+  text-align: left;
+  justify-items: start;
+}
+.auth-demo-note {
+  margin-inline: 0;
+  max-width: none;
+}
+.auth-demo { margin-inline: 0; }
+.auth-lock { justify-self: start; }
+
+/* ------------------------------------- v2.4.4 · selaraskan butang & pengaki */
+
+/* Butang GIS `large`/`medium` tinggi 40px; butang demo mesti sama supaya
+   baris tindakan seimbang. */
+.auth-button { min-height: 40px; }
+.auth-demo {
+  height: 40px;
+  min-height: 40px;
+  font-size: 13px;
+}
+
+/* Ikon kunci sejajar dengan teks (svg global display:block). */
+.auth-lock { line-height: 1; }
+.auth-lock svg {
+  flex: none;
+  display: block;
+  position: relative;
+  top: 1px;
+}
+
+/* Pengaki kad: beri ruang antara pemisah, kunci dan pautan cache. */
+.auth-card-foot {
+  padding-top: 18px;
+  gap: 10px;
+}
+.auth-card-foot .auth-help { padding: 0; }
+
+/* ------------------------------------ v2.4.5 · ruang menegak & kontras */
+
+/* Kad lebih tinggi daripada kandungannya (panel jenama menentukan tinggi).
+   Daripada menolak pengaki ke bawah dan meninggalkan lubang 127px,
+   kandungan ditengahkan supaya ruang teragih sama rata. */
+.auth-card { justify-content: center; }
+.auth-card-foot {
+  margin-top: 0;
+}
+
+/* Kontras teks kecil. */
+.auth-or span { color: #a6b3c4; }
+.auth-help { color: #a6b3c4; }
+.auth-demo-note { color: #97a4b6; }
+.auth-lock { color: #93a0b2; }
+
+/* ------------------------------------ v2.4.6 · kebolehbacaan teks bantuan */
+
+/* Saiz & kontras teks kecil dinaikkan supaya lulus bacaan pada skrin
+   telefon dan tidak kelihatan pudar pada latar gelap. */
+.auth-notes small {
+  font-size: 11.6px;
+  color: #aab7c8;
+}
+.auth-demo-note {
+  font-size: 11.8px;
+  color: #a6b3c4;
+}
+.auth-help {
+  font-size: 12px;
+  color: #b3c0d0;
+}
+.auth-lock {
+  font-size: 9.6px;
+  color: #a6b3c4;
+}
+.auth-eyebrow { font-size: 9.5px; }
+
+/* Butang demo: lebih jelas sebagai butang boleh tekan. */
+.auth-demo {
+  background: rgba(255, 255, 255, .075);
+  border-color: rgba(255, 255, 255, .2);
+}
+.auth-demo:hover,
+.auth-demo:focus-visible {
+  background: rgba(255, 255, 255, .11);
+  border-color: rgba(224, 168, 46, .5);
+}
+
+/* Jarak "ATAU" seimbang antara dua butang. */
+.auth-or {
+  margin: 4px 0 2px;
+}

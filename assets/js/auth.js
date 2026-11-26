@@ -137,7 +137,10 @@
       google.accounts.id.initialize({
         client_id: cfg.clientId,
         callback: handleCredential,
-        auto_select: false
+        auto_select: false,
+        // Teks butang GIS ikut bahasa ini ("Log masuk dengan Google"),
+        // bukan teks Inggeris lalai.
+        locale: 'ms'
       });
       // GIS menguatkuasakan lebar minimum sendiri untuk butang `large`
       // (±350px dengan teks + logo), dan mengabaikan `width` yang lebih kecil.
@@ -155,9 +158,41 @@
         logo_alignment: 'left',
         width: btnWidth
       });
+      syncGoogleButtonWidth(holder);
     }).catch(function (err) {
       showError(err.message);
     });
+  }
+
+  // Butang GIS menetapkan lebarnya sendiri (minimum ±350px untuk `large`),
+  // jadi butang demo di bawahnya kelihatan tidak sejajar. Ukur pil GIS itu
+  // dan dedahkan sebagai --gsi-w supaya butang demo boleh mengikut lebarnya.
+  function syncGoogleButtonWidth(holder) {
+    if (!holder) return;
+    let tries = 0;
+
+    const measure = function () {
+      tries += 1;
+      const avail = holder.clientWidth;
+      if (!avail) return false;
+
+      let pill = 0;
+      const nodes = holder.querySelectorAll('*');
+      for (let i = 0; i < nodes.length; i++) {
+        const w = nodes[i].getBoundingClientRect().width;
+        // Pil GIS lebih sempit daripada bekas penuh; ambil yang terlebar.
+        if (w > pill && w < avail - 1) pill = w;
+      }
+      if (!pill) return false;
+
+      document.documentElement.style.setProperty('--gsi-w', Math.round(pill) + 'px');
+      return true;
+    };
+
+    if (measure()) return;
+    const timer = setInterval(function () {
+      if (measure() || tries > 24) clearInterval(timer);
+    }, 100);
   }
 
   function signOut() {
