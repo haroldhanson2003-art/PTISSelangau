@@ -139,8 +139,9 @@
         callback: handleCredential,
         auto_select: false
       });
-      // Lebar butang Google mesti mengikut bekas. Nilai tetap 280 lebih lebar
-      // daripada kad pada telefon, jadi butang terkeluar dan dipotong di kanan.
+      // Lebar butang Google mesti mengikut bekas. GIS mengabaikan `width`
+      // apabila teks + logo memerlukan ruang lebih (butang large ~350px),
+      // jadi butang diukur selepas render dan diskalakan jika melimpah.
       const holder = document.getElementById('authButton');
       const avail = holder && holder.clientWidth ? holder.clientWidth : 280;
       const btnWidth = Math.max(200, Math.min(400, Math.floor(avail)));
@@ -152,9 +153,44 @@
         logo_alignment: 'left',
         width: btnWidth
       });
+      fitGoogleButton(holder);
     }).catch(function (err) {
       showError(err.message);
     });
+  }
+
+  // Butang GIS ialah div/iframe berlebar tetap yang tidak boleh dikecilkan
+  // melalui pilihan `width`. Ukur selepas render; jika lebih lebar daripada
+  // bekas, skala turun supaya tepi kanan bulat tidak terpotong.
+  function fitGoogleButton(holder) {
+    if (!holder) return;
+    let attempts = 0;
+
+    const apply = function () {
+      attempts += 1;
+      const btn = holder.firstElementChild;
+      const avail = holder.clientWidth;
+      if (!btn || !avail) return false;
+
+      const rect = btn.getBoundingClientRect();
+      if (!rect.width) return false;
+      if (rect.width <= avail + 1) {
+        btn.style.transform = '';
+        btn.style.transformOrigin = '';
+        holder.style.height = '';
+        return true;
+      }
+      const k = avail / rect.width;
+      btn.style.transformOrigin = 'left center';
+      btn.style.transform = 'scale(' + k.toFixed(4) + ')';
+      holder.style.height = Math.round(rect.height * k) + 'px';
+      return true;
+    };
+
+    if (apply()) return;
+    const timer = setInterval(function () {
+      if (apply() || attempts > 20) clearInterval(timer);
+    }, 120);
   }
 
   function signOut() {

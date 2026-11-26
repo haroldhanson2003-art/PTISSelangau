@@ -3635,3 +3635,22 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   min-width: 0 !important;
 }
 .auth-card { overflow: hidden; }
+
+/* ------------------------------------------------- v2.3.6 · butang Google */
+
+/* Jangan potong butang GIS: ia diskalakan oleh auth.js supaya muat.
+   Di sini kita hanya pastikan bekas tidak melimpah kad. */
+.auth-button {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.auth-button > div,
+.auth-button iframe {
+  max-width: none !important;
+}
+.auth-card { overflow: hidden; }
