@@ -862,7 +862,12 @@
 
       region.querySelectorAll('.peralatan-school-head').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          const items = btn.nextElementSibling;
+          // Panel senarai ialah adik-beradik KEDUA selepas butang (yang pertama
+          // ialah baris "Profil sekolah"), jadi cari dalam kumpulan, bukan
+          // nextElementSibling — jika tidak butang ini menyembunyikan pautan
+          // profil dan senarai peralatan tidak pernah dibuka.
+          const group = btn.parentElement;
+          const items = group ? group.querySelector('.peralatan-school-items') : null;
           const toggle = btn.querySelector('.peralatan-toggle');
           if (!items) return;
           const open = items.hasAttribute('hidden');
