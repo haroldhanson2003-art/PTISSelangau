@@ -201,6 +201,8 @@
     .then(function (source) {
       const clientIdMatch = /const GOOGLE_CLIENT_ID = '([^']*)'/.exec(source);
       const clientId = clientIdMatch ? clientIdMatch[1] : '';
+      const tokenMatch = /const TOKEN = '([^']*)'/.exec(source);
+      const apiToken = tokenMatch ? tokenMatch[1] : '';
 
       const UrlFetchApp = {
         fetch: function (url) {
@@ -227,7 +229,7 @@
       const adminEmail = api.ADMIN_EMAILS[0];
       const sesi = function (email) { return 'tok:' + email; };
       const call = function (action, session, extra) {
-        const req = Object.assign({ action: action, session: session || '', token: '' }, extra || {});
+        const req = Object.assign({ action: action, session: session || '', token: apiToken }, extra || {});
         const res = api.handleRequest(req);
         try { return JSON.parse(res.text); } catch (e) { return { ok: false, code: 'BAD_JSON', error: res.text }; }
       };

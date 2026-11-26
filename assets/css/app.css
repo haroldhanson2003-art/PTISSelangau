@@ -2938,16 +2938,7 @@ body::before {
 .console-grid i { align-self: end; }
 
 .vm-card { position: relative; overflow: hidden; }
-.vm-card::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 2px;
-  background: linear-gradient(180deg, rgba(224, 168, 46, .5), transparent 85%);
-}
-.vm-card + .vm-card::after {
-  background: linear-gradient(180deg, rgba(192, 57, 58, .55), transparent 85%);
-}
+/* Tepi kiri sudah ada border-left 2px — jangan tambah bar kedua di atasnya. */
 .vm-label { justify-content: flex-start; }
 
 .tagline {
@@ -3034,24 +3025,21 @@ body::before {
 
 .module-card { isolation: isolate; }
 /* Nombor besar hantu di sudut */
+/* Nombor modul: kekal dalam baris (bukan hiasan absolute) supaya tidak
+   bertindih dengan pautan "Buka modul" pada kad sempit. */
 .module-card .module-index {
-  position: absolute;
-  right: 14px;
-  bottom: 6px;
-  z-index: 0;
-  font-size: 44px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -.06em;
-  color: rgba(255, 255, 255, .045);
-  pointer-events: none;
-  transition: color .2s, transform .2s;
+  position: static;
+  right: auto;
+  bottom: auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  color: #6b7889;
+  transition: color .2s;
 }
-.module-card:hover .module-index {
-  color: color-mix(in srgb, var(--tone) 26%, transparent);
-  transform: translateY(-2px);
-}
-.module-foot { position: relative; z-index: 2; padding-right: 52px; }
+.module-card:hover .module-index { color: color-mix(in srgb, var(--tone) 70%, #6b7889); }
+.module-foot { padding-right: 0; }
 .module-go::after {
   content: "";
   width: 0;
@@ -3359,15 +3347,7 @@ main > * { animation: ptis-fade .28s ease-out both; }
 }
 .kpi:hover::after { width: calc(100% - 34px); opacity: .55; }
 
-/* Nombor hantu modul: tidak terpotong */
-.module-card .module-index {
-  bottom: 14px;
-  right: 16px;
-  font-size: 34px;
-  letter-spacing: -.045em;
-  color: rgba(255, 255, 255, .05);
-}
-.module-foot { padding-right: 44px; }
+/* Nombor modul dalam baris — tiada saiz ganti di sini. */
 
 /* Carta: garis asas + label sentiasa kelihatan */
 .chart { padding-bottom: 14px; }
@@ -3407,7 +3387,6 @@ main > * { animation: ptis-fade .28s ease-out both; }
 }
 
 @media (max-width: 600px) {
-  .module-card .module-index { font-size: 28px; bottom: 10px; right: 12px; }
   .quote-band { grid-template-columns: 1fr; }
   .quote-band .quote-mark { display: none; }
   .kpi::after { width: 20px; }
