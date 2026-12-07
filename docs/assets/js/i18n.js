@@ -33,7 +33,7 @@
     load: function () {
       if (this._loaded) return Promise.resolve(this);
       var self = this;
-      return fetch('assets/js/i18n.json?v=2.5.10')
+      return fetch('assets/js/i18n.json?v=2.5.11')
         .then(function (r) {
           if (!r.ok) throw new Error('Failed to load i18n.json: ' + r.status);
           return r.json();

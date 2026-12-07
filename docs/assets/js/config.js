@@ -6,7 +6,7 @@ window.APP_CONFIG = {
   appName: 'PTIS',
   fullName: 'Pasukan Teknikal ICT Sekolah Daerah Selangau',
   organisation: 'Pasukan Teknikal ICT Sekolah Daerah Selangau',
-  version: '2.5.10',
+  version: '2.5.11',
 
   // Endpoint Apps Script yang digunakan oleh aplikasi. Nilai ini boleh dilihat dalam kod pelayar.
   appsScriptUrl: 'https://script.google.com/macros/s/AKfycbzTcMXBF4g_hOyphMrivqcXZ7V1aTskZrwjgQsgjKiZTuVJgUxDuspvG6HUSK6X8r--/exec',
@@ -20,7 +20,7 @@ window.APP_CONFIG = {
   // clientId mesti sama dengan GOOGLE_CLIENT_ID dalam apps-script/Code.gs
   // allowedDomains mesti sama dengan ALLOWED_DOMAINS dalam apps-script/Code.gs
   auth: {
-    clientId: '770091761834-tm0gtjmn5g3ol6tpcrth18cuv7hfbo3q.apps.googleusercontent.com',
+    clientId: '346159590656-fa4em1muc12vn2t7j4af8m5vpfo98op3.apps.googleusercontent.com',
     allowedDomains: ['moe.gov.my', 'moe-dl.edu.my']
   },
 

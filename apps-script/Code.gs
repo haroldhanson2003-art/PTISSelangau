@@ -24,7 +24,7 @@
  */
 
 const TOKEN = 'b914f006e8c8ae1fddceb3cc8ff5b98492b3125f3340c7865902398f0ad861a4'; // Penyaring laju API awam (mesti sama dengan apiToken dalam config.js). BUKAN rahsia.
-const GOOGLE_CLIENT_ID = '770091761834-tm0gtjmn5g3ol6tpcrth18cuv7hfbo3q.apps.googleusercontent.com'; // OAuth Client ID (Web application). Kosong = semua permintaan ditolak (tiada pengesahan boleh dibuat).
+const GOOGLE_CLIENT_ID = '346159590656-fa4em1muc12vn2t7j4af8m5vpfo98op3.apps.googleusercontent.com'; // OAuth Client ID (Web application). Kosong = semua permintaan ditolak (tiada pengesahan boleh dibuat).
 const ALLOWED_DOMAINS = ['moe.gov.my', 'moe-dl.edu.my']; // Mesti sama dengan allowedDomains dalam config.js
 const TIMEZONE = Session.getScriptTimeZone();
 
@@ -80,7 +80,7 @@ const VIEWER_HIDDEN_FIELDS = {
 const BACKUP_FOLDER = 'PTIS Sandaran';
 const BACKUP_PREFIX = 'ptis-sandaran-';
 const RESTORE_MAX_ROWS = 5000;
-const APP_VERSION = '2.5.10';
+const APP_VERSION = '2.5.11';
 const SHEET_ALIASES = {
   pergerakan: 'Pergerakan',
   kunjungbantu: 'KunjungBantu',
