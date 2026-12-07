@@ -90,7 +90,11 @@ test('demo mode initializes the expected inventory and contract seeds', async ()
   const all = await store.listAll();
 
   assert.equal(store.modeName(), 'Demo');
-  assert.equal(all.peralatan.length, 114);
+  assert.equal(all.peralatan.length, 118);
   assert.equal(all.kontrak.length, 7);
   assert.equal(all.scst.length, 0);
+
+  // 96 baris PdT (1 unit setiap satu) + 22 baris Raspberry Pi (bilangan tersimpan).
+  const units = all.peralatan.reduce((total, row) => total + Number(row.bilangan || 1), 0);
+  assert.equal(units, 235);
 });

@@ -84,7 +84,7 @@ const PERALATAN_IMPORT = [
         "keadaan":  "Baik",
         "lokasi":  "Pejabat Am Sekolah",
         "vendor":  "MHS Resources Sdn. Bhd.",
-        "catatan":  "No. Pendaftaran: MHS/KMP/YBB3412/PR/2021/01"
+        "catatan":  "No. Pendaftaran: MHS/KPM/YBB3412/PR/2021/01"
     },
     {
         "sekolah":  "SEKOLAH KEBANGSAAN KUALA PELUGAU",
@@ -196,7 +196,7 @@ const PERALATAN_IMPORT = [
         "keadaan":  "Baik",
         "lokasi":  "Pejabat Am Sekolah",
         "vendor":  "MHS Resources Sdn. Bhd.",
-        "catatan":  "No. Pendaftaran: MHS/KPM/YBB3408/PR/2021/01"
+        "catatan":  "No. Pendaftaran: MHS/KPM/YBB3506/PR/2021/01"
     },
     {
         "sekolah":  "SEKOLAH KEBANGSAAN PENGHULU IMBAN",
@@ -212,7 +212,7 @@ const PERALATAN_IMPORT = [
         "keadaan":  "Baik",
         "lokasi":  "Pejabat Am Sekolah",
         "vendor":  "MHS Resources Sdn. Bhd.",
-        "catatan":  "No. Pendaftaran: MHS/KPM/YBB3408/PR/2021/02"
+        "catatan":  "No. Pendaftaran: MHS/KPM/YBB3506/PR/2021/02"
     },
     {
         "sekolah":  "SEKOLAH KEBANGSAAN PENGHULU IMBAN",
@@ -228,7 +228,7 @@ const PERALATAN_IMPORT = [
         "keadaan":  "Baik",
         "lokasi":  "Pejabat Am Sekolah",
         "vendor":  "MHS Resources Sdn. Bhd.",
-        "catatan":  "No. Pendaftaran: MHS/KPM/YBB3408/PR/2021/03"
+        "catatan":  "No. Pendaftaran: MHS/KPM/YBB3506/PR/2021/03"
     },
     {
         "sekolah":  "SEKOLAH KEBANGSAAN BATU 36",
@@ -1436,15 +1436,18 @@ function importPeralatanData() {
   const existing = {};
   readSheet_('Peralatan').forEach(function (r) { existing[importKey_(r)] = true; });
 
-  let added = 0;
+  const toAdd = [];
   let skipped = 0;
   PERALATAN_IMPORT.forEach(function (r) {
     const key = importKey_(r);
     if (existing[key]) { skipped++; return; }
-    createRecord_('Peralatan', r);
+    toAdd.push(r);
     existing[key] = true;
-    added++;
   });
+
+  // Sisip dalam satu panggilan setValues; gelung createRecord_ satu-per-satu
+  // melebihi had masa Apps Script untuk set data ini.
+  const added = appendRecords_('Peralatan', toAdd);
 
   Logger.log('Peralatan: ' + added + ' ditambah, ' + skipped + ' dilangkau');
   return { added: added, skipped: skipped };

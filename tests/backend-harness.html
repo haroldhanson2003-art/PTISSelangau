@@ -133,6 +133,7 @@
         file.getDateCreated = function () { return file.created; };
         file.getSize = function () { return file.size; };
         file.setSharing = function () { return file; };
+        file.setTrashed = function () { return file; };
         file.getUrl = function () { return 'https://drive.test/' + file.id; };
         filesById.set(file.id, file);
         folder.files.push(file);
@@ -148,7 +149,7 @@
   }
 
   const DriveApp = {
-    Access: { ANYONE_WITH_LINK: 'anyone' },
+    Access: { ANYONE_WITH_LINK: 'anyone', DOMAIN_WITH_LINK: 'domain' },
     Permission: { VIEW: 'view' },
     getFoldersByName: function (name) {
       const folder = folders.get(name);
@@ -174,7 +175,25 @@
       return date.getFullYear() + '-' + p(date.getMonth() + 1) + '-' + p(date.getDate());
     },
     base64Decode: function () { return [1, 2, 3]; },
-    newBlob: function (bytes, mime, name) { return { __fileName: name, __size: (bytes || []).length }; }
+    newBlob: function (bytes, mime, name) { return { __fileName: name, __size: (bytes || []).length }; },
+    DigestAlgorithm: { SHA_256: 'SHA_256' },
+    computeDigest: function (alg, str) {
+      return Array.from(String(str)).map(function (c) { return c.charCodeAt(0) & 255; });
+    },
+    base64EncodeWebSafe: function (bytes) {
+      return btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+    }
+  };
+
+  // CacheService tidak wujud dalam harness; tiru API yang digunakan Code.gs.
+  const memCache = new Map();
+  const CacheService = {
+    getScriptCache: function () {
+      return {
+        get: function (k) { return memCache.has(k) ? memCache.get(k) : null; },
+        put: function (k, v) { memCache.set(k, String(v)); }
+      };
+    }
   };
 
   const LockService = {
@@ -189,7 +208,9 @@
   };
 
   const Session = { getScriptTimeZone: function () { return 'Asia/Kuala_Lumpur'; } };
-  const Logger = { log: function () {} };
+  // Rekod log pelayan supaya amaran keselamatan boleh diperiksa oleh ujian.
+  const serverLog = [];
+  const Logger = { log: function (message) { serverLog.push(String(message)); } };
   const SpreadsheetApp = { getActiveSpreadsheet: function () { return book; } };
 
   // fetch('../apps-script/Code.gs')
@@ -219,12 +240,18 @@
         }
       };
 
-      const factory = new Function(
-        'SpreadsheetApp', 'DriveApp', 'UrlFetchApp', 'Utilities', 'LockService',
-        'ContentService', 'Session', 'Logger',
-        source + '\nreturn { handleRequest: handleRequest, setup: setup, SHEETS: SHEETS, ADMIN_EMAILS: ADMIN_EMAILS, APP_VERSION: APP_VERSION };'
-      );
-      const api = factory(SpreadsheetApp, DriveApp, UrlFetchApp, Utilities, LockService, ContentService, Session, Logger);
+      // Bina instance Code.gs. `properties` meniru Script Properties: undefined
+      // bermakna tiada property (keadaan deployment biasa), jadi pengesahan
+      // mesti aktif. Eksport dalaman membolehkan laluan auth diuji terus.
+      const build = function (src, properties) {
+        const factory = new Function(
+          'SpreadsheetApp', 'DriveApp', 'UrlFetchApp', 'Utilities', 'CacheService', 'LockService',
+          'ContentService', 'Session', 'Logger', 'PropertiesService',
+          src + '\nreturn { handleRequest: handleRequest, setup: setup, SHEETS: SHEETS, ADMIN_EMAILS: ADMIN_EMAILS, APP_VERSION: APP_VERSION, canWrite: canWrite_, AUTH_DISABLED_PROPERTY: AUTH_DISABLED_PROPERTY };'
+        );
+        return factory(SpreadsheetApp, DriveApp, UrlFetchApp, Utilities, CacheService, LockService, ContentService, Session, Logger, properties);
+      };
+      const api = build(source, undefined);
 
       const adminEmail = api.ADMIN_EMAILS[0];
       const sesi = function (email) { return 'tok:' + email; };
@@ -241,7 +268,9 @@
 
       head('setup & ping');
       res = call('setup', sesi(adminEmail));
-      record('setup mencipta tab data + Users', res.ok && res.data.users === 'Users' && res.data.sheets.length === 6, JSON.stringify(res));
+      record('setup mencipta tab data + Users + Settings',
+        res.ok && res.data.users === 'Users' && res.data.sheets.length === 8 &&
+          res.data.sheets.indexOf('Settings') >= 0, JSON.stringify(res));
       res = call('ping');
       record('ping tanpa log masuk', res.ok && res.data.version === api.APP_VERSION && res.data.authEnforced === true, JSON.stringify(res).slice(0, 160));
 
@@ -251,9 +280,24 @@
       users.appendRow(['viewer@moe.gov.my', 'viewer', 'Viewer Ujian', 'TRUE']);
       users.appendRow(['mati@moe.gov.my', 'admin', 'Mati', 'FALSE']);
 
-      record('admin melalui ADMIN_EMAILS', (res = call('whoami', sesi(adminEmail))).data.role === 'admin' && res.data.canWrite, JSON.stringify(res));
-      record('domain sah tanpa baris Users = ahli', (res = call('whoami', sesi('guru@moe.gov.my'))).data.role === 'ahli' && res.data.canWrite, JSON.stringify(res));
-      record('viewer tidak boleh menulis', (res = call('whoami', sesi('viewer@moe.gov.my'))).data.role === 'viewer' && res.data.canWrite === false, JSON.stringify(res));
+      // Akaun "ahli" di bawah MESTI tersenarai dalam tab Users: akaun tidak
+      // tersenarai kini bermula sebagai viewer (baca sahaja).
+      const adminSesi = sesi(adminEmail);
+      const ahliSesi = sesi('ahli@moe.gov.my');
+      const viewerSesi = sesi('viewer@moe.gov.my');
+      const guruSesi = sesi('guru@moe.gov.my');
+
+      record('admin melalui ADMIN_EMAILS', (res = call('whoami', adminSesi)).data.role === 'admin' && res.data.canWrite, JSON.stringify(res));
+      record('domain sah tanpa baris Users = viewer (baca sahaja)',
+        (res = call('whoami', guruSesi)).ok === true && res.data.role === 'viewer' && res.data.canWrite === false,
+        JSON.stringify(res));
+      record('domain sah tanpa baris Users tidak boleh menulis (READ_ONLY)',
+        (res = call('create', guruSesi, { sheet: 'KunjungBantu', record: { tarikh: '2026-11-03', sekolah: 'SK Ujian' } })).code === 'READ_ONLY',
+        JSON.stringify(res));
+      record('ahli yang ditambah pentadbir dalam Users masih boleh menulis',
+        (res = call('create', ahliSesi, { sheet: 'KunjungBantu', record: { tarikh: '2026-11-04', sekolah: 'SK Ahli' } })).ok === true,
+        JSON.stringify(res).slice(0, 160));
+      record('viewer tidak boleh menulis', (res = call('whoami', viewerSesi)).data.role === 'viewer' && res.data.canWrite === false, JSON.stringify(res));
       record('baris active=FALSE ditolak', (res = call('whoami', sesi('mati@moe.gov.my'))).code === 'AUTH_FORBIDDEN', JSON.stringify(res));
       record('domain luar ditolak', (res = call('whoami', sesi('orang@gmail.com'))).code === 'AUTH_FORBIDDEN', JSON.stringify(res));
       record('tanpa sesi ditolak', (res = call('whoami', '')).code === 'AUTH_REQUIRED', JSON.stringify(res));
@@ -264,25 +308,26 @@
       const pasukanId = res.data && res.data.id;
       record('admin boleh mencipta rekod penuh', res.ok && res.data.noKadPengenalan === personal.noKadPengenalan, JSON.stringify(res).slice(0, 160));
 
-      res = call('list', sesi('guru@moe.gov.my'), { sheet: 'Pasukan' });
+      res = call('list', ahliSesi, { sheet: 'Pasukan' });
       const ahliRow = byId(res.data, pasukanId);
       record('ahli nampak baris tetapi medan peribadi kosong',
         res.ok && ahliRow && ahliRow.nama === personal.nama && ahliRow.noKadPengenalan === '' && ahliRow.noTelefon === '' && ahliRow.emel === '' && ahliRow.alamat === '',
         JSON.stringify(ahliRow));
 
-      res = call('bootstrap', sesi('guru@moe.gov.my'));
+      res = call('bootstrap', ahliSesi);
       const bootRow = byId(res.data.Pasukan, pasukanId);
       record('bootstrap juga melalui penapisan', res.ok && bootRow && bootRow.noKadPengenalan === '', JSON.stringify(bootRow));
 
-      res = call('update', sesi('guru@moe.gov.my'), { sheet: 'Pasukan', id: pasukanId, record: { nama: 'Ali Bin Abu (dikemas kini)', noKadPengenalan: '' } });
+      res = call('update', ahliSesi, { sheet: 'Pasukan', id: pasukanId, record: { nama: 'Ali Bin Abu (dikemas kini)', noKadPengenalan: '' } });
       record('ahli boleh mengemas kini medan biasa', res.ok && res.data.nama.indexOf('dikemas kini') > 0, JSON.stringify(res).slice(0, 160));
+      record('respons update kepada ahli tidak membocorkan medan peribadi', res.ok && res.data.noKadPengenalan === '' && res.data.noTelefon === '' && res.data.emel === '' && res.data.alamat === '', JSON.stringify(res.data));
 
       res = call('list', sesi(adminEmail), { sheet: 'Pasukan' });
       const adminRow = byId(res.data, pasukanId);
       record('No. KP lama tidak dipadam oleh suntingan ahli', adminRow.noKadPengenalan === personal.noKadPengenalan, JSON.stringify(adminRow));
       record('telefon/e-mel/alamat juga terpelihara', adminRow.noTelefon === personal.noTelefon && adminRow.emel === personal.emel && adminRow.alamat === personal.alamat, JSON.stringify(adminRow));
 
-      res = call('create', sesi('guru@moe.gov.my'), { sheet: 'Pasukan', record: { nama: 'Siti', noKadPengenalan: '111', noTelefon: '222' } });
+      res = call('create', ahliSesi, { sheet: 'Pasukan', record: { nama: 'Siti', noKadPengenalan: '111', noTelefon: '222' } });
       const ahliCreatedId = res.data && res.data.id;
       res = call('list', sesi(adminEmail), { sheet: 'Pasukan' });
       const ahliCreated = byId(res.data, ahliCreatedId);
@@ -292,11 +337,11 @@
       record('admin boleh menukar No. KP', res.ok && res.data.noKadPengenalan === '900101-14-9999', JSON.stringify(res).slice(0, 160));
 
       head('kebenaran tindakan');
-      record('viewer boleh membaca senarai', (res = call('list', sesi('viewer@moe.gov.my'), { sheet: 'Peralatan' })).ok === true, JSON.stringify(res).slice(0, 120));
-      record('viewer tidak boleh mencipta', (res = call('create', sesi('viewer@moe.gov.my'), { sheet: 'Peralatan', record: { jenisPeralatan: 'PC' } })).code === 'READ_ONLY', JSON.stringify(res));
-      record('viewer tidak boleh memadam', (res = call('delete', sesi('viewer@moe.gov.my'), { sheet: 'Pasukan', id: pasukanId })).code === 'READ_ONLY', JSON.stringify(res));
-      record('ahli tidak boleh setup', (res = call('setup', sesi('guru@moe.gov.my'))).code === 'FORBIDDEN', JSON.stringify(res));
-      record('ahli tidak boleh sandar', (res = call('backup', sesi('guru@moe.gov.my'))).code === 'FORBIDDEN', JSON.stringify(res));
+      record('viewer boleh membaca senarai', (res = call('list', viewerSesi, { sheet: 'Peralatan' })).ok === true, JSON.stringify(res).slice(0, 120));
+      record('viewer tidak boleh mencipta', (res = call('create', viewerSesi, { sheet: 'Peralatan', record: { jenisPeralatan: 'PC' } })).code === 'READ_ONLY', JSON.stringify(res));
+      record('viewer tidak boleh memadam', (res = call('delete', viewerSesi, { sheet: 'Pasukan', id: pasukanId })).code === 'READ_ONLY', JSON.stringify(res));
+      record('ahli tidak boleh setup', (res = call('setup', ahliSesi)).code === 'FORBIDDEN', JSON.stringify(res));
+      record('ahli tidak boleh sandar', (res = call('backup', ahliSesi)).code === 'FORBIDDEN', JSON.stringify(res));
       record('nama tab tidak sah ditolak', (res = call('list', sesi(adminEmail), { sheet: 'Users' })).ok === false, JSON.stringify(res).slice(0, 120));
 
       head('sandaran');
@@ -317,7 +362,7 @@
       res = call('restore', sesi(adminEmail), { backupId: firstBackup.id, confirm: false });
       record('pemulihan tanpa confirm ditolak', res.ok === false && /Pengesahan/.test(res.error), JSON.stringify(res));
 
-      res = call('restore', sesi('guru@moe.gov.my'), { backupId: firstBackup.id, confirm: true });
+      res = call('restore', ahliSesi, { backupId: firstBackup.id, confirm: true });
       record('ahli tidak boleh memulihkan', res.code === 'FORBIDDEN', JSON.stringify(res));
 
       res = call('restore', sesi(adminEmail), { backupId: firstBackup.id, confirm: true });
@@ -352,6 +397,282 @@
       record('rekod yang dipulihkan boleh dibaca semula', res.ok && res.data[0].sekolah === 'SK Ujian', JSON.stringify(res.data));
       res = call('create', sesi(adminEmail), { sheet: 'KunjungBantu', record: { tarikh: '2026-11-02', sekolah: 'SK Ujian', status: 'Draf' } });
       record('tulis masih berfungsi selepas pemulihan', res.ok === true, JSON.stringify(res).slice(0, 140));
+
+      head('kawalan akses DELIMa & konflik');
+      res = call('whoami', sesi('m-1234567@moe-dl.edu.my'));
+      record('e-mel pelajar DELIMa (m-…) ditolak', res.code === 'AUTH_FORBIDDEN', JSON.stringify(res));
+
+      res = call('whoami', sesi('g-88888@moe-dl.edu.my'));
+      const delimaWhoami = call('whoami', sesi('g-88888@moe-dl.edu.my'));
+      const delimaViewer = delimaWhoami.ok && delimaWhoami.data.role === 'viewer' && delimaWhoami.data.canWrite === false;
+      const delimaWrite = call('create', sesi('g-88888@moe-dl.edu.my'), { sheet: 'Peralatan', record: { jenisPeralatan: 'PC' } });
+
+      res = call('create', sesi(adminEmail), { sheet: 'Organisasi', record: { nama: 'Pengerusi PIBG', noTelefon: '084-123456', emel: 'pibg@moe.gov.my' } });
+      const orgId = res.data && res.data.id;
+      const orgViewer = byId(call('list', viewerSesi, { sheet: 'Organisasi' }).data, orgId);
+      const orgGuru = byId(call('list', guruSesi, { sheet: 'Organisasi' }).data, orgId);
+      const orgAhli = byId(call('list', ahliSesi, { sheet: 'Organisasi' }).data, orgId);
+      record('DELIMa tidak tersenarai = viewer, tulis ditolak dan medan hubungan Organisasi disunting',
+        delimaViewer && delimaWrite.code === 'READ_ONLY' && !!orgViewer && orgViewer.noTelefon === '' && orgViewer.emel === '' &&
+          !!orgAhli && orgAhli.noTelefon === '084-123456' && orgAhli.emel === 'pibg@moe.gov.my',
+        JSON.stringify({ whoami: delimaWhoami, tulis: delimaWrite, viewer: orgViewer, ahli: orgAhli }).slice(0, 400));
+      record('@moe.gov.my tidak tersenarai menerima penapisan medan viewer yang sama',
+        !!orgGuru && orgGuru.noTelefon === '' && orgGuru.emel === '', JSON.stringify(orgGuru));
+
+      res = call('create', sesi(adminEmail), { sheet: 'Peralatan', record: { jenisPeralatan: 'Projektor' } });
+      const konflikId = res.data && res.data.id;
+      res = call('update', sesi(adminEmail), { sheet: 'Peralatan', id: konflikId, record: { jenisPeralatan: 'Projektor 2' } });
+      const konflikTerkini = res.data && res.data.updatedAt;
+      const konflikBasi = call('update', sesi(adminEmail), { sheet: 'Peralatan', id: konflikId, record: { jenisPeralatan: 'Projektor 3', _expectedUpdatedAt: '2000-01-01T00:00:00.000Z' } });
+      const konflikSegar = call('update', sesi(adminEmail), { sheet: 'Peralatan', id: konflikId, record: { jenisPeralatan: 'Projektor 3', _expectedUpdatedAt: konflikTerkini } });
+      const konflikRow = byId(call('list', sesi(adminEmail), { sheet: 'Peralatan' }).data, konflikId);
+      record('kemas kini dengan _expectedUpdatedAt basi ditolak (CONFLICT)',
+        konflikBasi.code === 'CONFLICT' && /Sila muat semula/.test(konflikBasi.error) && konflikSegar.ok === true &&
+          !!konflikRow && konflikRow.jenisPeralatan === 'Projektor 3' && !Object.prototype.hasOwnProperty.call(konflikRow, '_expectedUpdatedAt'),
+        JSON.stringify({ basi: konflikBasi, segar: konflikSegar, row: konflikRow }).slice(0, 400));
+
+      // ------------------------------------------------- Sekolah & pentadbir
+      head('sekolah & tetapan (setup)');
+      const sekolahTab = book.getSheetByName('Sekolah');
+      const sekolahHeaderRow = sekolahTab ? sekolahTab.__rows[0].slice() : [];
+      record('setup mencipta tab Sekolah dengan lajur yang betul',
+        !!sekolahTab && sekolahHeaderRow.join(',') === 'id,kodSekolah,namaSekolah,daerah,scstUrl,active,createdAt,updatedAt',
+        JSON.stringify(sekolahHeaderRow));
+      record('tab Sekolah bermula kosong dan boleh dibaca admin',
+        (res = call('list', sesi(adminEmail), { sheet: 'Sekolah' })).ok === true && res.data.length === 0,
+        JSON.stringify(res).slice(0, 160));
+
+      const settingsTab = book.getSheetByName('Settings');
+      const settingsHeaderRow = settingsTab ? (settingsTab.__rows[0] || []).slice() : [];
+      record('setup mencipta tab Settings dengan lajur key,value,updatedAt',
+        !!settingsTab && settingsHeaderRow.join(',') === 'key,value,updatedAt', JSON.stringify(settingsHeaderRow));
+
+      head('users_list');
+      res = call('users_list', sesi(adminEmail));
+      const senaraiPengguna = res.ok && Array.isArray(res.data) ? res.data : [];
+      const ahliUser = senaraiPengguna.filter(function (u) { return u.email === 'ahli@moe.gov.my'; })[0] || null;
+      const matiUser = senaraiPengguna.filter(function (u) { return u.email === 'mati@moe.gov.my'; })[0] || null;
+      record('users_list berjaya untuk pentadbir (3 baris Users)',
+        res.ok === true && senaraiPengguna.length === 3 && !!ahliUser && ahliUser.role === 'ahli' &&
+          ahliUser.name === 'Ahli Ujian' && ahliUser.active === true, JSON.stringify(res).slice(0, 300));
+      record('users_list tidak membocorkan medan tambahan',
+        !!ahliUser && Object.keys(ahliUser).sort().join(',') === 'active,email,name,role' && typeof ahliUser.active === 'boolean',
+        JSON.stringify(ahliUser));
+      record('users_list menukar active FALSE kepada boolean false',
+        !!matiUser && matiUser.active === false && matiUser.role === 'admin', JSON.stringify(matiUser));
+      record('users_list ditolak untuk ahli (FORBIDDEN)',
+        (res = call('users_list', ahliSesi)).ok === false && res.code === 'FORBIDDEN', JSON.stringify(res));
+      record('users_list ditolak untuk viewer (FORBIDDEN)',
+        (res = call('users_list', viewerSesi)).ok === false && res.code === 'FORBIDDEN', JSON.stringify(res));
+
+      head('users_upsert');
+      res = call('users_upsert', sesi(adminEmail), { record: { email: '  Baru@Moe.Gov.My  ', role: 'ahli', name: '  Pengguna Baru  ' } });
+      record('users_upsert menambah pengguna baharu (e-mel & nama dinormalkan)',
+        res.ok === true && res.data.email === 'baru@moe.gov.my' && res.data.role === 'ahli' &&
+          res.data.name === 'Pengguna Baru' && res.data.active === true, JSON.stringify(res));
+
+      res = call('users_upsert', sesi(adminEmail), { record: { email: 'BARU@moe.gov.my', role: 'viewer', name: 'Pengguna Baru' } });
+      const barisBaru = book.getSheetByName('Users').__rows.filter(function (r) {
+        return String(r[0] || '').trim().toLowerCase() === 'baru@moe.gov.my';
+      });
+      record('users_upsert mengemas kini peranan tanpa menduplikasi baris',
+        res.ok === true && res.data.role === 'viewer' && res.data.email === 'baru@moe.gov.my' && barisBaru.length === 1,
+        JSON.stringify({ res: res, baris: barisBaru }));
+
+      res = call('users_list', sesi(adminEmail));
+      const barisBaruList = (res.data || []).filter(function (u) { return u.email === 'baru@moe.gov.my'; })[0] || null;
+      record('peranan baharu kelihatan dalam users_list',
+        !!barisBaruList && barisBaruList.role === 'viewer' && (res.data || []).length === 4, JSON.stringify(barisBaruList));
+
+      record('users_upsert menolak e-mel tidak sah',
+        (res = call('users_upsert', sesi(adminEmail), { record: { email: 'bukan-emel', role: 'ahli' } })).ok === false &&
+          /E-mel/.test(res.error), JSON.stringify(res));
+      record('users_upsert menolak peranan tidak sah',
+        (res = call('users_upsert', sesi(adminEmail), { record: { email: 'sah@moe.gov.my', role: 'superuser' } })).ok === false &&
+          /Peranan/.test(res.error), JSON.stringify(res));
+
+      record('users_upsert ditolak untuk ahli (FORBIDDEN)',
+        (res = call('users_upsert', ahliSesi, { record: { email: 'jahat@moe.gov.my', role: 'admin' } })).code === 'FORBIDDEN',
+        JSON.stringify(res));
+      record('users_upsert ditolak untuk viewer (FORBIDDEN)',
+        (res = call('users_upsert', viewerSesi, { record: { email: 'jahat@moe.gov.my', role: 'admin' } })).code === 'FORBIDDEN',
+        JSON.stringify(res));
+      const barisJahat = book.getSheetByName('Users').__rows.filter(function (r) {
+        return String(r[0] || '').trim().toLowerCase() === 'jahat@moe.gov.my';
+      });
+      record('cubaan bukan pentadbir tidak menulis ke tab Users', barisJahat.length === 0, JSON.stringify(barisJahat));
+
+      head('pengawal pentadbir aktif terakhir');
+      res = call('users_upsert', sesi(adminEmail), { record: { email: adminEmail, role: 'admin', name: 'Pentadbir Utama' } });
+      record('users_upsert menyimpan baris pentadbir dari ADMIN_EMAILS',
+        res.ok === true && res.data.email === adminEmail.toLowerCase() && res.data.role === 'admin', JSON.stringify(res));
+
+      res = call('users_upsert', sesi(adminEmail), { record: { email: adminEmail, role: 'viewer' } });
+      record('guard: pentadbir aktif terakhir tidak boleh diturunkan',
+        res.ok === false && res.error === 'Tidak boleh menyahaktifkan atau menurunkan pentadbir aktif terakhir.', JSON.stringify(res));
+
+      res = call('users_upsert', sesi(adminEmail), { record: { email: adminEmail, role: 'admin', active: false } });
+      record('guard: pentadbir aktif terakhir tidak boleh dinyahaktifkan',
+        res.ok === false && /pentadbir aktif terakhir/.test(res.error || ''), JSON.stringify(res));
+
+      res = call('users_list', sesi(adminEmail));
+      const pentadbirTerkini = (res.data || []).filter(function (u) { return u.email === adminEmail.toLowerCase(); })[0] || null;
+      record('pentadbir terakhir kekal aktif selepas cubaan',
+        !!pentadbirTerkini && pentadbirTerkini.role === 'admin' && pentadbirTerkini.active === true, JSON.stringify(pentadbirTerkini));
+
+      res = call('users_upsert', sesi(adminEmail), { record: { email: 'admin2@moe.gov.my', role: 'admin' } });
+      const admin2Dicipta = res.ok === true && res.data.role === 'admin';
+      res = call('users_upsert', sesi(adminEmail), { record: { email: 'admin2@moe.gov.my', role: 'ahli' } });
+      record('pentadbir lain boleh diturunkan selagi pentadbir terakhir masih ada',
+        admin2Dicipta && res.ok === true && res.data.role === 'ahli', JSON.stringify(res));
+
+      head('schools_upsert');
+      res = call('schools_upsert', sesi(adminEmail), { record: { kodSekolah: ' jba1024 ', namaSekolah: '  SK Ujian  ' } });
+      const sekolahId = res.data && res.data.id;
+      record('schools_upsert mencipta sekolah dengan scstUrl automatik',
+        res.ok === true && res.data.kodSekolah === 'JBA1024' && res.data.namaSekolah === 'SK Ujian' &&
+          res.data.daerah === 'Selangau' && res.data.active === true && !!sekolahId &&
+          res.data.scstUrl === 'https://v4.dtpcare.com/modul/scst/index.php?k=JBA1024',
+        JSON.stringify(res));
+
+      res = call('schools_upsert', sesi(adminEmail), { record: { kodSekolah: 'jba1024', namaSekolah: 'SK Ujian Baharu', daerah: 'Sibu', active: false } });
+      const senaraiSekolah = call('list', sesi(adminEmail), { sheet: 'Sekolah' }).data || [];
+      record('schools_upsert mengemas kini mengikut kodSekolah tanpa baris pendua',
+        res.ok === true && res.data.id === sekolahId && res.data.namaSekolah === 'SK Ujian Baharu' &&
+          res.data.daerah === 'Sibu' && res.data.active === false && senaraiSekolah.length === 1,
+        JSON.stringify({ res: res, bilangan: senaraiSekolah.length }));
+
+      const sekolahTersimpan = byId(senaraiSekolah, sekolahId);
+      record('rekod sekolah tersimpan dengan scstUrl & createdAt asal dikekalkan',
+        !!sekolahTersimpan && sekolahTersimpan.scstUrl === 'https://v4.dtpcare.com/modul/scst/index.php?k=JBA1024' &&
+          String(sekolahTersimpan.kodSekolah) === 'JBA1024' && !!sekolahTersimpan.createdAt && !!sekolahTersimpan.updatedAt,
+        JSON.stringify(sekolahTersimpan));
+
+      record('schools_upsert menolak nama sekolah kosong',
+        (res = call('schools_upsert', sesi(adminEmail), { record: { kodSekolah: 'XYZ1', namaSekolah: '   ' } })).ok === false &&
+          /Nama sekolah/.test(res.error), JSON.stringify(res));
+      record('schools_upsert ditolak untuk ahli (FORBIDDEN)',
+        (res = call('schools_upsert', ahliSesi, { record: { kodSekolah: 'ABC1', namaSekolah: 'SK Ahli' } })).code === 'FORBIDDEN',
+        JSON.stringify(res));
+      record('schools_upsert ditolak untuk viewer (READ_ONLY)',
+        (res = call('schools_upsert', viewerSesi, { record: { kodSekolah: 'ABC2', namaSekolah: 'SK Viewer' } })).code === 'READ_ONLY',
+        JSON.stringify(res));
+      record('cubaan bukan pentadbir tidak menambah baris Sekolah',
+        (call('list', sesi(adminEmail), { sheet: 'Sekolah' }).data || []).length === 1);
+
+      head('tetapan pelayan (Settings)');
+      res = call('config_get', ahliSesi);
+      record('config_get kosong apabila e-mel rasmi belum ditetapkan',
+        res.ok === true && res.data.officialEmail === '', JSON.stringify(res));
+
+      res = call('configGet', viewerSesi);
+      record('config_get boleh dibaca viewer (dan melalui alias camelCase)',
+        res.ok === true && res.data.officialEmail === '', JSON.stringify(res));
+
+      res = call('config_set', sesi(adminEmail), { officialEmail: '  ptis@moe.gov.my  ' });
+      record('config_set menyimpan e-mel rasmi (dipangkas)',
+        res.ok === true && res.data.officialEmail === 'ptis@moe.gov.my', JSON.stringify(res));
+
+      res = call('config_get', ahliSesi);
+      record('nilai tersimpan dikongsi kepada semua peranan (bukan localStorage)',
+        res.ok === true && res.data.officialEmail === 'ptis@moe.gov.my', JSON.stringify(res));
+
+      res = call('config_set', sesi(adminEmail), { officialEmail: 'unit.ptis@moe.gov.my' });
+      const barisTetapan = (book.getSheetByName('Settings').__rows || []).slice(1);
+      record('config_set mengemas kini baris sedia ada tanpa pendua',
+        res.ok === true && barisTetapan.length === 1 && String(barisTetapan[0][0]) === 'officialEmail' &&
+          String(barisTetapan[0][1]) === 'unit.ptis@moe.gov.my' && !!barisTetapan[0][2],
+        JSON.stringify(barisTetapan));
+
+      record('config_set menolak e-mel tidak sah',
+        (res = call('config_set', sesi(adminEmail), { officialEmail: 'bukan-emel' })).ok === false && /E-mel rasmi/.test(res.error),
+        JSON.stringify(res));
+
+      res = call('config_set', sesi(adminEmail), { officialEmail: '' });
+      record('config_set membenarkan rentetan kosong untuk memadam nilai',
+        res.ok === true && res.data.officialEmail === '' && call('config_get', ahliSesi).data.officialEmail === '',
+        JSON.stringify(res));
+
+      res = call('config_set', sesi(adminEmail), { officialEmail: 'ptis@moe.gov.my' });
+      record('config_set ditolak untuk ahli (FORBIDDEN)',
+        (res = call('config_set', ahliSesi, { officialEmail: 'jahat@moe.gov.my' })).code === 'FORBIDDEN', JSON.stringify(res));
+      record('config_set ditolak untuk viewer (FORBIDDEN)',
+        (res = call('config_set', viewerSesi, { officialEmail: 'jahat@moe.gov.my' })).code === 'FORBIDDEN', JSON.stringify(res));
+      record('cubaan bukan pentadbir tidak menukar e-mel rasmi',
+        call('config_get', ahliSesi).data.officialEmail === 'ptis@moe.gov.my');
+
+      res = call('config_get', '');
+      record('config_get tanpa sesi ditolak', res.code === 'AUTH_REQUIRED', JSON.stringify(res));
+
+      // ------------------------------------------------ laluan dikuatkuasakan
+      head('kawalan akses: gagal tertutup');
+      // Instance utama tiada Script Properties (seperti deployment biasa), jadi
+      // setiap permintaan di bawah MESTI melalui pengesahan Google + tab Users.
+      // Peranan yang dihantar klien mesti diabaikan sama sekali.
+      res = call('whoami', adminSesi, { role: 'viewer' });
+      record('admin ADMIN_EMAILS lulus pengesahan dan peranan klien diabaikan',
+        res.ok === true && res.data.role === 'admin' && res.data.canWrite === true, JSON.stringify(res));
+
+      res = call('list', '', { sheet: 'Pasukan' });
+      record('tanpa sesi: senarai Pasukan (data peribadi) ditolak',
+        res.ok === false && res.code === 'AUTH_REQUIRED' && res.data === undefined, JSON.stringify(res));
+      res = call('bootstrap', '');
+      record('tanpa sesi: bootstrap ditolak', res.ok === false && res.code === 'AUTH_REQUIRED' && res.data === undefined, JSON.stringify(res));
+
+      const tokenSalah = JSON.parse(api.handleRequest({ action: 'list', session: adminSesi, token: 'salah', sheet: 'Pasukan' }).text);
+      record('token API salah masih ditolak (semakan TOKEN dikekalkan)',
+        tokenSalah.ok === false && tokenSalah.code === 'TOKEN_INVALID', JSON.stringify(tokenSalah));
+
+      // canWrite_ tidak boleh membuka akses tulis apabila pengguna tidak diketahui.
+      record('canWrite_ pengguna tidak diketahui = baca sahaja',
+        api.canWrite() === false && api.canWrite(null) === false && api.canWrite({}) === false && api.canWrite({ role: '' }) === false,
+        JSON.stringify([api.canWrite(), api.canWrite(null), api.canWrite({}), api.canWrite({ role: '' })]));
+      record('canWrite_ hanya benar untuk peranan admin/ahli',
+        api.canWrite({ role: 'admin' }) === true && api.canWrite({ role: 'ahli' }) === true &&
+          api.canWrite({ role: 'viewer' }) === false && api.canWrite({ role: 'superuser' }) === false);
+
+      // GOOGLE_CLIENT_ID kosong: tiada pengesahan boleh dibuat → tolak, bukan admin.
+      const noClientSource = source.replace(/const GOOGLE_CLIENT_ID = '[^']*';/, "const GOOGLE_CLIENT_ID = '';");
+      record('sumber ujian benar-benar mengosongkan GOOGLE_CLIENT_ID',
+        noClientSource !== source && /const GOOGLE_CLIENT_ID = '';/.test(noClientSource));
+      const noClient = build(noClientSource, undefined);
+      const noClientWho = JSON.parse(noClient.handleRequest({ action: 'whoami', session: adminSesi, token: apiToken }).text);
+      record('GOOGLE_CLIENT_ID kosong menolak whoami (AUTH_REQUIRED, bukan admin)',
+        noClientWho.ok === false && noClientWho.code === 'AUTH_REQUIRED' && noClientWho.data === undefined, JSON.stringify(noClientWho));
+      const noClientWrite = JSON.parse(noClient.handleRequest({ action: 'create', session: adminSesi, token: apiToken, sheet: 'Pasukan', record: { nama: 'Cubaan' } }).text);
+      record('GOOGLE_CLIENT_ID kosong menolak tulis', noClientWrite.ok === false && noClientWrite.code === 'AUTH_REQUIRED', JSON.stringify(noClientWrite));
+
+      // Opt-out fail-open hanya boleh dihidupkan secara eksplisit melalui Script
+      // Property, dan ia mesti menjerit di log.
+      const propsFor = function (value) {
+        return {
+          getScriptProperties: function () {
+            return { getProperty: function (key) { return key === api.AUTH_DISABLED_PROPERTY ? value : null; } };
+          }
+        };
+      };
+      serverLog.length = 0;
+      const disabled = build(source, propsFor('true'));
+      // Tangkap console.error supaya amaran "kuat" itu boleh disahkan tanpa
+      // mengotorkan konsol pelayar semasa larian hijau.
+      const consoleAmaran = [];
+      const consoleAsal = console.error;
+      let bolehTangkapConsole = true;
+      try { console.error = function (message) { consoleAmaran.push(String(message)); }; }
+      catch (e) { bolehTangkapConsole = false; }
+      const disabledWho = JSON.parse(disabled.handleRequest({ action: 'whoami', session: '', token: apiToken }).text);
+      try { console.error = consoleAsal; } catch (e) { /* abaikan */ }
+      record('opt-out eksplisit Script Property memberi admin tanpa sesi',
+        disabledWho.ok === true && disabledWho.data.role === 'admin', JSON.stringify(disabledWho));
+      const amaranLog = serverLog.some(function (line) { return /AMARAN KESELAMATAN/.test(line) && /PTIS_AUTH_DISABLED/.test(line); });
+      const amaranConsole = !bolehTangkapConsole || consoleAmaran.some(function (line) { return /AMARAN KESELAMATAN/.test(line) && /PTIS_AUTH_DISABLED/.test(line); });
+      record('opt-out Script Property mencatat amaran keselamatan (log pelayan + konsol)',
+        amaranLog && amaranConsole, JSON.stringify({ log: serverLog, console: consoleAmaran }));
+
+      const stillEnforced = build(source, propsFor('false'));
+      const stillEnforcedWho = JSON.parse(stillEnforced.handleRequest({ action: 'whoami', session: '', token: apiToken }).text);
+      record('Script Property false/tiada tidak melemahkan pengesahan',
+        stillEnforcedWho.ok === false && stillEnforcedWho.code === 'AUTH_REQUIRED', JSON.stringify(stillEnforcedWho));
     })
     .catch(function (err) {
       fail++;

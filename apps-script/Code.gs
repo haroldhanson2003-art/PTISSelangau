@@ -4,7 +4,7 @@
  * Cara guna ringkas:
  *   1. Buat Google Sheet baharu.
  *   2. Extensions → Apps Script, tampal fail ini, simpan.
- *   3. (Pilihan) Tetapkan TOKEN sebagai rahsia tambahan di bawah.
+ *   3. (Pilihan) Tetapkan TOKEN — penyaring laju awam, BUKAN rahsia — di bawah.
  *   4. Jalankan fungsi `setup` sekali (benarkan akses).
  *   5. Deploy → New deployment → Web app
  *        Execute as        : Me
@@ -12,16 +12,28 @@
  *   6. Salin URL /exec ke Tetapan aplikasi PTIS (dan TOKEN jika digunakan).
  *
  * Nota keselamatan:
- *   - Jika Web App dikongsi "Anyone", sesiapa yang mengetahui URL (dan token, jika tiada)
- *     boleh membaca/menulis data. Gunakan TOKEN rahsia dan hadkan perkongsian URL.
- *   - Jangan kongsi URL /exec atau TOKEN secara terbuka.
+ *   - TOKEN di bawah BUKAN rahsia. Nilai yang sama dihantar kepada setiap pelayar
+ *     melalui config.js, jadi sesiapa yang membuka laman boleh membacanya. Ia
+ *     hanya penyaring laju untuk membuang permintaan rawak — bukan kawalan akses.
+ *   - Pagar sebenar ialah pengesahan Google ID token (GOOGLE_CLIENT_ID) dan
+ *     resolusi peranan di pelayan: domain sah + tab Users. Jangan sekali-kali
+ *     bergantung pada TOKEN untuk kerahsiaan atau kebenaran.
+ *   - Jika Web App dikongsi "Anyone", sesiapa yang mengetahui URL boleh mencuba
+ *     API, tetapi hanya akaun yang lulus pengesahan Google dan mempunyai peranan
+ *     dalam tab Users boleh membaca/menulis data.
  */
 
-const TOKEN = 'b914f006e8c8ae1fddceb3cc8ff5b98492b3125f3340c7865902398f0ad861a4'; // Frasa rahsia API (mesti sama dengan apiToken dalam config.js)
-const GOOGLE_CLIENT_ID = '770091761834-tm0gtjmn5g3ol6tpcrth18cuv7hfbo3q.apps.googleusercontent.com'; // OAuth Client ID (Web application). Kosong = log masuk dimatikan.
+const TOKEN = 'b914f006e8c8ae1fddceb3cc8ff5b98492b3125f3340c7865902398f0ad861a4'; // Penyaring laju API awam (mesti sama dengan apiToken dalam config.js). BUKAN rahsia.
+const GOOGLE_CLIENT_ID = '770091761834-tm0gtjmn5g3ol6tpcrth18cuv7hfbo3q.apps.googleusercontent.com'; // OAuth Client ID (Web application). Kosong = semua permintaan ditolak (tiada pengesahan boleh dibuat).
 const ALLOWED_DOMAINS = ['moe.gov.my', 'moe-dl.edu.my']; // Mesti sama dengan allowedDomains dalam config.js
 const TIMEZONE = Session.getScriptTimeZone();
-const AUTH_ENFORCED = true; // Set kepada false untuk mematikan pengesahan pelayan (sementara).
+
+// Pengesahan pelayan WAJIB dan ini nilai yang disemak masuk. Jangan matikannya
+// dengan menyunting pemalar ini: satu-satunya jalan keluar (kecemasan) ialah
+// Script Property PTIS_AUTH_DISABLED = true, dan setiap permintaan yang
+// melaluinya akan mencatat amaran kuat dalam log.
+const AUTH_ENFORCED = true;
+const AUTH_DISABLED_PROPERTY = 'PTIS_AUTH_DISABLED';
 
 /* =====================================================================
  * Peranan & data peribadi
@@ -30,19 +42,26 @@ const AUTH_ENFORCED = true; // Set kepada false untuk mematikan pengesahan pelay
  * peranan; ia hanya menerima keputusan melalui tindakan `whoami`.
  *
  *   admin  — semua modul, data peribadi, sandaran & pemulihan, setup
- *   ahli   — semua modul kecuali data peribadi (default untuk domain sah)
- *   viewer — baca sahaja
+ *   ahli   — semua modul kecuali data peribadi (hanya jika diberi pentadbir)
+ *   viewer — baca sahaja (LALAI untuk setiap akaun baharu)
  *
  * Pendaftaran pengguna: tab `Users` dalam hamparan yang sama.
  *   email | role | name | active
  * E-mel dalam ADMIN_EMAILS sentiasa pentadbir walaupun tiada dalam tab.
+ * Akaun domain sah yang TIADA dalam tab Users bermula sebagai viewer; hanya
+ * pentadbir, dengan menambah orang itu ke tab Users, boleh memberi ahli/admin.
  * Baris dengan active = FALSE/TIDAK/0 ditolak sepenuhnya.
  * ===================================================================== */
 const ADMIN_EMAILS = ['haroldhanson@moe.gov.my'];
 const USERS_SHEET = 'Users';
 const USER_HEADERS = ['email', 'role', 'name', 'active'];
 const ROLES = ['admin', 'ahli', 'viewer'];
-const DEFAULT_ROLE = 'ahli';
+// Peranan paling rendah: digunakan untuk akaun domain sah yang tidak disenaraikan
+// dalam tab Users dan untuk baris Users yang peranannya tidak lengkap. Setiap
+// pendaftaran baharu adalah baca sahaja sehingga pentadbir memberi akses tulis.
+const DEFAULT_ROLE = 'viewer';
+const SETTINGS_SHEET = 'Settings';
+const OFFICIAL_EMAIL_KEY = 'officialEmail';
 
 // Medan yang dipadamkan di pelayan untuk bukan pentadbir. Menyembunyikannya
 // di UI sahaja bukan kawalan akses.
@@ -50,19 +69,40 @@ const PERSONAL_FIELDS = {
   Pasukan: ['noKadPengenalan', 'noTelefon', 'emel', 'alamat']
 };
 
+// Medan hubungan Organisasi: hanya untuk viewer (baca sahaja) disembunyikan.
+// Ahli dan pentadbir masih melihatnya, jadi ia TIDAK boleh masuk PERSONAL_FIELDS
+// (yang terikat kepada canSeePersonal_ untuk semua bukan pentadbir).
+const VIEWER_HIDDEN_FIELDS = {
+  Organisasi: ['noTelefon', 'emel']
+};
+
 // Sandaran & pemulihan (fail JSON dalam Drive).
 const BACKUP_FOLDER = 'PTIS Sandaran';
 const BACKUP_PREFIX = 'ptis-sandaran-';
 const RESTORE_MAX_ROWS = 5000;
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '2.5.6';
 const SHEET_ALIASES = {
   pergerakan: 'Pergerakan',
   kunjungbantu: 'KunjungBantu',
   peralatan: 'Peralatan',
   kontrak: 'Kontrak',
   organisasi: 'Organisasi',
-  pasukan: 'Pasukan'
+  pasukan: 'Pasukan',
+  sekolah: 'Sekolah'
 };
+
+// Nama tindakan camelCase daripada klien diterima juga (dipadankan selepas
+// toLowerCase, jadi `usersList` menjadi `userslist`).
+const ACTION_ALIASES = {
+  userslist: 'users_list',
+  usersupsert: 'users_upsert',
+  schoolsupsert: 'schools_upsert',
+  configget: 'config_get',
+  configset: 'config_set'
+};
+
+// Pautan SCST dijana automatik apabila pentadbir tidak mengisi scstUrl.
+const SCST_BASE_URL = 'https://v4.dtpcare.com/modul/scst/index.php?k=';
 
 const SHEETS = {
   Pergerakan: [
@@ -70,7 +110,7 @@ const SHEETS = {
     'anggota', 'lokasi', 'tujuan', 'status', 'catatan', 'lampiran', 'createdAt', 'updatedAt'
   ],
   KunjungBantu: [
-    'id', 'tarikh', 'sekolah', 'daerah', 'pengetua', 'anggota', 'tujuan',
+    'id', 'tarikh', 'sekolah', 'kodSekolah', 'daerah', 'pengetua', 'anggota', 'tujuan',
     'dapatan', 'cadangan', 'status', 'lampiran', 'createdAt', 'updatedAt'
   ],
   Peralatan: [
@@ -82,14 +122,20 @@ const SHEETS = {
     'status', 'coverage', 'lampiran', 'createdAt', 'updatedAt'
   ],
   Organisasi: [
-    'id', 'nama', 'jawatan', 'sekolah', 'daerah', 'noTelefon', 'emel', 'urutan',
+    'id', 'nama', 'jawatan', 'sekolah', 'kodSekolah', 'daerah', 'noTelefon', 'emel', 'urutan',
     'catatan', 'createdAt', 'updatedAt'
   ],
   Pasukan: [
     'id', 'nama', 'noKadPengenalan', 'jawatan', 'bidang', 'sekolah', 'kodSekolah',
     'daerah', 'noTelefon', 'emel', 'alamat', 'tarikhLantikan', 'status', 'catatan',
     'createdAt', 'updatedAt'
-  ]
+  ],
+  Sekolah: [
+    'id', 'kodSekolah', 'namaSekolah', 'daerah', 'scstUrl', 'active', 'createdAt', 'updatedAt'
+  ],
+  // Nilai konfigurasi yang mesti sama untuk semua pengguna (cth. e-mel rasmi).
+  // Dibaca oleh config_get, ditulis oleh config_set (pentadbir sahaja).
+  Settings: ['key', 'value', 'updatedAt']
 };
 
 const NUMBER_FIELDS = ['urutan', 'bilangan', 'duration'];
@@ -134,14 +180,20 @@ function doPost(e) {
 
 function handleRequest(req) {
   try {
-    const action = String(req.action || 'ping').toLowerCase();
+    const rawAction = String(req.action || 'ping').toLowerCase();
+    const action = ACTION_ALIASES[rawAction] || rawAction;
 
+    // Penyaring laju sahaja: TOKEN dihantar dalam config.js kepada setiap
+    // pelayar, jadi ia BUKAN rahsia. Pagar sebenar ialah verifyUser_ di bawah.
     if (TOKEN && String(req.token || '') !== TOKEN) {
       return jsonResponse_({ ok: false, code: 'TOKEN_INVALID', error: 'Token API tidak sah. Semak Tetapan aplikasi.' });
     }
 
     // Peranan hanya datang daripada pelayan: domain sah + tab Users.
-    const user = (AUTH_ENFORCED && action !== 'ping')
+    // Pengesahan aktif secara lalai; ia hanya boleh dimatikan melalui Script
+    // Property PTIS_AUTH_DISABLED (lihat authEnforced_).
+    const authEnforced = authEnforced_();
+    const user = (authEnforced && action !== 'ping')
       ? verifyUser_(req.session)
       : { email: '', role: 'admin' };
 
@@ -164,10 +216,8 @@ function handleRequest(req) {
           app: 'PTIS',
           version: APP_VERSION,
           time: new Date().toISOString(),
-          spreadsheet: SpreadsheetApp.getActiveSpreadsheet().getName(),
-          sheets: Object.keys(SHEETS),
           tokenRequired: Boolean(TOKEN),
-          authEnforced: AUTH_ENFORCED
+          authEnforced: authEnforced
         }
       });
     }
@@ -225,6 +275,30 @@ function handleRequest(req) {
     if (action === 'upload') {
       assertCanWrite_(user);
       return jsonResponse_({ ok: true, data: uploadFile_(req) });
+    }
+
+    // Pengurusan pentadbir: senarai & upsert pengguna (tab Users) dan sekolah.
+    if (action === 'users_list') {
+      return jsonResponse_({ ok: true, data: usersList_(user) });
+    }
+
+    if (action === 'users_upsert') {
+      return jsonResponse_({ ok: true, data: upsertUser_(req.record || req, user) });
+    }
+
+    if (action === 'schools_upsert') {
+      return jsonResponse_({ ok: true, data: upsertSchool_(req.record || req, user) });
+    }
+
+    // Konfigurasi aplikasi (tab Settings). config_get terbuka kepada SEMUA
+    // peranan yang telah disahkan (nilai ini awam dan mesti sama untuk semua
+    // orang); config_set pentadbir sahaja.
+    if (action === 'config_get') {
+      return jsonResponse_({ ok: true, data: configGet_() });
+    }
+
+    if (action === 'config_set') {
+      return jsonResponse_({ ok: true, data: configSet_(req, user) });
     }
 
     // Sandaran & pemulihan: pentadbir sahaja.
@@ -322,6 +396,362 @@ function ensureHeaders_(sheet, name) {
 }
 
 /* =====================================================================
+ * Pentadbir: pengguna (tab Users) & sekolah (tab Sekolah)
+ * ---------------------------------------------------------------------
+ * Kedua-dua tindakan ini pentadbir sahaja. Tab Users disunting terus
+ * (bukan melalui createRecord_) kerana kunci semula jadinya ialah e-mel,
+ * dan tab Sekolah dikunci pada kodSekolah supaya import berulang tidak
+ * mencipta baris pendua.
+ * ===================================================================== */
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GUARD_LAST_ADMIN = 'Tidak boleh menyahaktifkan atau menurunkan pentadbir aktif terakhir.';
+
+function normalizeEmail_(value) {
+  return String(value === null || value === undefined ? '' : value).trim().toLowerCase();
+}
+
+function isEmail_(value) {
+  return EMAIL_PATTERN.test(String(value || ''));
+}
+
+// Sama dengan peraturan resolveRole_: kosong = aktif, nilai negatif = tidak aktif.
+function isActiveValue_(value) {
+  if (typeof value === 'boolean') return value;
+  if (value === null || value === undefined) return true;
+  const text = String(value).trim().toLowerCase();
+  if (!text) return true;
+  return ['false', 'tidak', 'no', '0', 'x'].indexOf(text) < 0;
+}
+
+function normalizeRole_(value) {
+  const role = String(value === null || value === undefined ? '' : value).trim().toLowerCase();
+  return ROLES.indexOf(role) >= 0 ? role : DEFAULT_ROLE;
+}
+
+// Buang medan tambahan: klien hanya menerima empat medan yang dijangka.
+function publicUser_(email, role, name, active) {
+  return {
+    email: normalizeEmail_(email),
+    role: normalizeRole_(role),
+    name: String(name === null || name === undefined ? '' : name).trim(),
+    active: isActiveValue_(active)
+  };
+}
+
+function usersList_(user) {
+  assertAdmin_(user);
+  return readUsers_().map(function (row) {
+    return publicUser_(row.email, row.role, row.name, row.active);
+  });
+}
+
+// Adakah pentadbir aktif lain wujud (tab Users atau ADMIN_EMAILS)? Digunakan
+// sebelum menurunkan/menyahaktifkan pentadbir supaya sistem tidak terkunci.
+function hasOtherActiveAdmin_(email) {
+  const target = normalizeEmail_(email);
+  const fromCode = (ADMIN_EMAILS || []).map(normalizeEmail_).filter(function (e) {
+    return e && e !== target;
+  });
+  if (fromCode.length) return true;
+
+  let sheet;
+  try {
+    sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(USERS_SHEET);
+  } catch (e) {
+    return false;
+  }
+  if (!sheet || sheet.getLastRow() < 2) return false;
+
+  const headers = getHeaders_(sheet);
+  const emailCol = headers.indexOf('email');
+  const roleCol = headers.indexOf('role');
+  const activeCol = headers.indexOf('active');
+  if (emailCol < 0 || roleCol < 0 || activeCol < 0) return false;
+
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues();
+  for (let i = 0; i < values.length; i++) {
+    const rowEmail = normalizeEmail_(values[i][emailCol]);
+    if (!rowEmail || rowEmail === target) continue;
+    const rowRole = String(values[i][roleCol] || '').trim().toLowerCase();
+    if (rowRole === 'admin' && isActiveValue_(values[i][activeCol])) return true;
+  }
+  return false;
+}
+
+function upsertUser_(input, user) {
+  assertAdmin_(user);
+  const source = (input && typeof input === 'object') ? input : {};
+
+  return withLock_(function () {
+    const email = normalizeEmail_(source.email);
+    if (!isEmail_(email)) throw new Error('E-mel tidak sah.');
+
+    const role = String(source.role === null || source.role === undefined ? '' : source.role).trim().toLowerCase();
+    if (ROLES.indexOf(role) < 0) throw new Error('Peranan tidak sah. Gunakan admin, ahli atau viewer.');
+
+    const name = (source.name === null || source.name === undefined) ? '' : String(source.name).trim();
+    const active = isActiveValue_(source.active === undefined || source.active === null ? true : source.active);
+
+    const sheet = ensureUsersSheet_();
+    const headers = getHeaders_(sheet);
+    const emailCol = headers.indexOf('email');
+    if (emailCol < 0) throw new Error('Lajur e-mel tiada dalam tab ' + USERS_SHEET + '.');
+
+    const lastRow = sheet.getLastRow();
+    let rowIndex = -1;
+    let old = null;
+    if (lastRow >= 2) {
+      const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+      for (let i = 0; i < values.length; i++) {
+        if (normalizeEmail_(values[i][emailCol]) !== email) continue;
+        rowIndex = i + 2;
+        old = {};
+        headers.forEach(function (header, j) {
+          if (!header) return;
+          let value = values[i][j];
+          if (value instanceof Date) value = formatCellDate_(value, header);
+          else if (typeof value === 'string') value = value.replace(/^'/, '');
+          old[header] = value;
+        });
+        break;
+      }
+    }
+
+    // Pengawal pentadbir terakhir: hanya relevan apabila baris sedia ada
+    // memang pentadbir aktif dan tindakan ini menurunkannya.
+    const wasActiveAdmin = !!old && isActiveValue_(old.active) &&
+      String(old.role || '').trim().toLowerCase() === 'admin';
+    const staysActiveAdmin = active && role === 'admin';
+    if (wasActiveAdmin && !staysActiveAdmin && !hasOtherActiveAdmin_(email)) {
+      throw new Error(GUARD_LAST_ADMIN);
+    }
+
+    const row = headers.map(function (header) {
+      if (!header) return '';
+      if (header === 'email') return email;
+      if (header === 'role') return role;
+      if (header === 'name') return name;
+      if (header === 'active') return active ? 'TRUE' : 'FALSE';
+      return old && old[header] !== undefined ? old[header] : '';
+    });
+
+    if (rowIndex > 0) {
+      sheet.getRange(rowIndex, 1, 1, headers.length).setValues([row]);
+    } else {
+      sheet.appendRow(row);
+    }
+
+    return publicUser_(email, role, name, active);
+  });
+}
+
+function upsertSchool_(input, user) {
+  assertCanWrite_(user);
+  const source = (input && typeof input === 'object') ? input : {};
+
+  return withLock_(function () {
+    assertAdmin_(user);
+
+    const kodSekolah = String(source.kodSekolah === null || source.kodSekolah === undefined ? '' : source.kodSekolah)
+      .trim().toUpperCase();
+    if (!kodSekolah) throw new Error('Kod sekolah diperlukan.');
+
+    const namaSekolah = String(source.namaSekolah === null || source.namaSekolah === undefined ? '' : source.namaSekolah).trim();
+    if (!namaSekolah) throw new Error('Nama sekolah diperlukan.');
+
+    const daerahText = String(source.daerah === null || source.daerah === undefined ? '' : source.daerah).trim();
+    const daerah = daerahText || 'Selangau';
+    const active = isActiveValue_(source.active === undefined || source.active === null ? true : source.active);
+
+    let scstUrl = String(source.scstUrl === null || source.scstUrl === undefined ? '' : source.scstUrl).trim();
+    if (!scstUrl) scstUrl = SCST_BASE_URL + encodeURIComponent(kodSekolah);
+
+    const sheet = getSheet_('Sekolah');
+    ensureHeaders_(sheet, 'Sekolah');
+    const headers = getHeaders_(sheet);
+    const kodCol = headers.indexOf('kodSekolah');
+    if (kodCol < 0) throw new Error('Lajur kodSekolah tiada dalam tab Sekolah.');
+
+    const now = new Date().toISOString();
+    const lastRow = sheet.getLastRow();
+    let rowIndex = -1;
+    let old = null;
+    if (lastRow >= 2) {
+      const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+      for (let i = 0; i < values.length; i++) {
+        const kod = String(values[i][kodCol] || '').replace(/^'/, '').trim().toUpperCase();
+        if (kod !== kodSekolah) continue;
+        rowIndex = i + 2;
+        old = {};
+        headers.forEach(function (header, j) {
+          if (!header) return;
+          let value = values[i][j];
+          if (value instanceof Date) value = formatCellDate_(value, header);
+          else if (typeof value === 'string') value = value.replace(/^'/, '');
+          old[header] = value;
+        });
+        break;
+      }
+    }
+
+    const merged = {};
+    headers.forEach(function (header) {
+      if (!header) return;
+      merged[header] = old && old[header] !== undefined ? old[header] : '';
+    });
+    merged.id = (old && old.id) ? old.id : Utilities.getUuid();
+    merged.createdAt = (old && old.createdAt) ? old.createdAt : now;
+    merged.kodSekolah = kodSekolah;
+    merged.namaSekolah = namaSekolah;
+    merged.daerah = daerah;
+    merged.scstUrl = scstUrl;
+    merged.active = active ? 'TRUE' : 'FALSE';
+    merged.updatedAt = now;
+
+    const row = headers.map(function (header) {
+      return header ? serializeCell_(header, merged[header]) : '';
+    });
+
+    if (rowIndex > 0) {
+      sheet.getRange(rowIndex, 1, 1, headers.length).setValues([row]);
+    } else {
+      sheet.appendRow(row);
+      const appended = sheet.getLastRow();
+      headers.forEach(function (header, i) {
+        if (!header) return;
+        sheet.getRange(appended, i + 1).setNumberFormat('@');
+      });
+    }
+
+    return {
+      id: merged.id,
+      kodSekolah: kodSekolah,
+      namaSekolah: namaSekolah,
+      daerah: daerah,
+      scstUrl: scstUrl,
+      active: active,
+      createdAt: merged.createdAt,
+      updatedAt: now
+    };
+  });
+}
+
+/* =====================================================================
+ * Konfigurasi pelayan (tab Settings)
+ * ---------------------------------------------------------------------
+ * Nilai yang mesti sama untuk semua pengguna (cth. e-mel rasmi PTIS)
+ * disimpan di pelayan, bukan dalam localStorage setiap pelayar.
+ *   key | value | updatedAt
+ * ===================================================================== */
+
+function ensureSettingsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SETTINGS_SHEET);
+  if (!sheet) sheet = ss.insertSheet(SETTINGS_SHEET);
+  ensureHeaders_(sheet, SETTINGS_SHEET);
+  return sheet;
+}
+
+// Baca satu kunci daripada tab Settings. Tiada tab, tiada baris, tiada lajur
+// atau sebarang ralat lain = '' (fungsi ini TIDAK PERNAH melontar).
+function readSetting_(key) {
+  const wanted = String(key === null || key === undefined ? '' : key).trim();
+  if (!wanted) return '';
+
+  let sheet;
+  try {
+    sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS_SHEET);
+  } catch (e) {
+    return '';
+  }
+  if (!sheet) return '';
+
+  try {
+    if (sheet.getLastRow() < 2) return '';
+    const headers = getHeaders_(sheet);
+    const keyCol = headers.indexOf('key');
+    const valueCol = headers.indexOf('value');
+    if (keyCol < 0 || valueCol < 0) return '';
+
+    const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues();
+    for (let i = 0; i < values.length; i++) {
+      const cellKey = String(values[i][keyCol] === null || values[i][keyCol] === undefined ? '' : values[i][keyCol])
+        .replace(/^'/, '').trim();
+      if (cellKey !== wanted) continue;
+      let value = values[i][valueCol];
+      if (typeof value === 'string') value = value.replace(/^'/, '');
+      return String(value === null || value === undefined ? '' : value).trim();
+    }
+  } catch (e) {
+    return '';
+  }
+  return '';
+}
+
+// Semua peranan yang telah disahkan boleh membaca (pengguna tanpa sesi sudah
+// ditolak oleh verifyUser_ sebelum sampai ke sini). Tidak pernah melontar.
+function configGet_() {
+  return { officialEmail: readSetting_(OFFICIAL_EMAIL_KEY) };
+}
+
+function configSet_(req, user) {
+  assertAdmin_(user);
+  const source = (req && typeof req === 'object') ? req : {};
+  const record = (source.record && typeof source.record === 'object') ? source.record : null;
+
+  return withLock_(function () {
+    // Semak semula di dalam kunci: peranan boleh berubah antara permintaan.
+    assertAdmin_(user);
+
+    let raw = source.officialEmail;
+    if (raw === undefined || raw === null) raw = record ? record.officialEmail : undefined;
+
+    const value = String(raw === undefined || raw === null ? '' : raw).trim();
+    // E-mel kosong dibenarkan (memadam nilai); selain itu mesti sah.
+    if (value && !isEmail_(value)) throw new Error('E-mel rasmi tidak sah.');
+
+    const sheet = ensureSettingsSheet_();
+    const headers = getHeaders_(sheet);
+    const keyCol = headers.indexOf('key');
+    const valueCol = headers.indexOf('value');
+    if (keyCol < 0 || valueCol < 0) {
+      throw new Error('Lajur key/value tiada dalam tab ' + SETTINGS_SHEET + '.');
+    }
+
+    const now = new Date().toISOString();
+    const lastRow = sheet.getLastRow();
+    let rowIndex = -1;
+    if (lastRow >= 2) {
+      const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+      for (let i = 0; i < values.length; i++) {
+        const cellKey = String(values[i][keyCol] === null || values[i][keyCol] === undefined ? '' : values[i][keyCol])
+          .replace(/^'/, '').trim();
+        if (cellKey !== OFFICIAL_EMAIL_KEY) continue;
+        rowIndex = i + 2;
+        break;
+      }
+    }
+
+    const row = headers.map(function (header) {
+      if (!header) return '';
+      if (header === 'key') return OFFICIAL_EMAIL_KEY;
+      if (header === 'value') return serializeCell_(header, value);
+      if (header === 'updatedAt') return now;
+      return '';
+    });
+
+    if (rowIndex > 0) {
+      sheet.getRange(rowIndex, 1, 1, headers.length).setValues([row]);
+    } else {
+      sheet.appendRow(row);
+    }
+
+    return { officialEmail: value };
+  });
+}
+
+/* =====================================================================
  * Baca / tulis rekod
  * ===================================================================== */
 
@@ -331,7 +761,7 @@ function readSheet_(name, role) {
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return [];
 
-  const hidden = canSeePersonal_(role) ? [] : (PERSONAL_FIELDS[name] || []);
+  const hidden = hiddenFields_(name, role);
   const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
   const records = [];
 
@@ -364,14 +794,18 @@ function readSheet_(name, role) {
 
 function createRecord_(name, input, role) {
   const sheet = getSheet_(name);
-  ensureHeaders_(sheet, name);
-  const headers = getHeaders_(sheet);
+  let headers = getHeaders_(sheet).filter(Boolean);
+  const expected = SHEETS[name] || [];
+  if (!headers.length || expected.some(function (h) { return headers.indexOf(h) < 0; })) {
+    ensureHeaders_(sheet, name);
+  }
+  headers = getHeaders_(sheet);
   const now = new Date().toISOString();
 
   // Bukan pentadbir tidak boleh mengisi medan peribadi walaupun menghantarnya.
   const clean = Object.assign({}, input || {});
   if (!canSeePersonal_(role)) {
-    (PERSONAL_FIELDS[name] || []).forEach(function (field) { delete clean[field]; });
+    hiddenFields_(name, role).forEach(function (field) { delete clean[field]; });
   }
 
   const record = {};
@@ -396,7 +830,7 @@ function createRecord_(name, input, role) {
     );
   });
 
-  return record;
+  return redactRecord_(name, record, role);
 }
 
 function updateRecord_(name, id, input, role) {
@@ -420,13 +854,31 @@ function updateRecord_(name, id, input, role) {
 
   const existing = sheet.getRange(rowIndex, 1, 1, headers.length).getValues()[0];
   const old = {};
-  headers.forEach(function (header, i) { if (header) old[header] = existing[i]; });
+  headers.forEach(function (header, i) {
+    if (!header) return;
+    let v = existing[i];
+    if (v instanceof Date) v = formatCellDate_(v, header);
+    else if (typeof v === 'string') v = v.replace(/^'/, '');
+    old[header] = v;
+  });
+
+  // Semakan konflik optimistik: klien menghantar updatedAt yang dilihatnya.
+  // Hanya dibandingkan apabila kedua-dua nilai wujud dan tidak kosong.
+  const expected = (input && input._expectedUpdatedAt !== undefined && input._expectedUpdatedAt !== null)
+    ? String(input._expectedUpdatedAt).trim()
+    : '';
+  const actual = (old.updatedAt === undefined || old.updatedAt === null) ? '' : String(old.updatedAt).trim();
+  if (expected && actual && actual !== expected) {
+    const err = new Error('Rekod ini baru sahaja dikemas kini oleh pengguna lain. Sila muat semula sebelum menyunting.');
+    err.code = 'CONFLICT';
+    throw err;
+  }
 
   // Medan peribadi daripada bukan pentadbir diabaikan: nilai lama dikekalkan
   // (bukan dikosongkan), jadi suntingan biasa tidak memadam data sulit.
   const clean = Object.assign({}, input || {});
   if (!canSeePersonal_(role)) {
-    (PERSONAL_FIELDS[name] || []).forEach(function (field) { delete clean[field]; });
+    hiddenFields_(name, role).forEach(function (field) { delete clean[field]; });
   }
 
   const now = new Date().toISOString();
@@ -443,7 +895,7 @@ function updateRecord_(name, id, input, role) {
   const row = headers.map(function (header) { return serializeCell_(header, merged[header]); });
   sheet.getRange(rowIndex, 1, 1, headers.length).setValues([row]);
 
-  return merged;
+  return redactRecord_(name, merged, role);
 }
 
 function deleteRecord_(name, id) {
@@ -457,12 +909,48 @@ function deleteRecord_(name, id) {
 
   const ids = sheet.getRange(2, idCol + 1, lastRow - 1, 1).getValues();
   for (let i = 0; i < ids.length; i++) {
-    if (String(ids[i][0]) === String(id)) {
-      sheet.deleteRow(i + 2);
-      return true;
+    if (String(ids[i][0]) !== String(id)) continue;
+    const rowIndex = i + 2;
+
+    // Lampiran Drive: buang fail yatim sebelum baris hilang. Kegagalan Drive
+    // (fail sudah tiada, tiada kebenaran) tidak boleh menghalang pemadaman.
+    const lampiranCol = headers.indexOf('lampiran');
+    if (lampiranCol >= 0) {
+      try {
+        const raw = sheet.getRange(rowIndex, lampiranCol + 1, 1, 1).getValues()[0][0];
+        trashAttachments_(raw);
+      } catch (e) { /* abaikan kegagalan Drive */ }
     }
+
+    sheet.deleteRow(rowIndex);
+    return true;
   }
   throw new Error('Rekod tidak dijumpai atau telah dipadam.');
+}
+
+// Buang fail lampiran (JSON [{id,...}] atau satu objek) ke tong sampah Drive.
+// Best-effort: semua kegagalan ditelan supaya pemadaman rekod tetap berlaku.
+function trashAttachments_(raw) {
+  if (!raw) return 0;
+  let list = raw;
+  if (typeof list === 'string') {
+    const text = list.trim();
+    if (!text) return 0;
+    try { list = JSON.parse(text); } catch (e) { return 0; }
+  }
+  if (!list || typeof list !== 'object') return 0;
+  if (!Array.isArray(list)) list = [list];
+
+  let trashed = 0;
+  list.forEach(function (att) {
+    const fileId = att && att.id ? String(att.id) : '';
+    if (!fileId) return;
+    try {
+      DriveApp.getFileById(fileId).setTrashed(true);
+      trashed++;
+    } catch (e) { /* fail mungkin sudah tiada atau bukan milik akaun */ }
+  });
+  return trashed;
 }
 
 /* =====================================================================
@@ -531,7 +1019,10 @@ function listBackups_(user) {
   assertAdmin_(user);
   const files = getBackupFolder_().getFiles();
   const out = [];
-  while (files.hasNext() && out.length < 60) {
+  // Kumpul dahulu (had selamat 500 fail), kemudian isih ikut tarikh terbaru
+  // dan barulah ambil 20 teratas. Berhenti awal sebelum isihan menyebabkan
+  // senarai memulangkan fail rawak dan bukannya sandaran terkini.
+  while (files.hasNext() && out.length < 500) {
     const file = files.next();
     if (!/\.json$/i.test(file.getName())) continue;
     out.push({
@@ -660,26 +1151,94 @@ function replaceSheetRows_(name, rows) {
  * Utiliti
  * ===================================================================== */
 
-function verifyUser_(idToken) {
-  if (!GOOGLE_CLIENT_ID) return { email: '', role: 'admin' };
+// Pengesahan pelayan dimatikan HANYA jika Script Property
+// PTIS_AUTH_DISABLED = true ditetapkan secara sengaja (kerja kecemasan).
+// Tanpa property itu — keadaan lalai setiap deployment baharu — pengesahan
+// kekal aktif. Setiap permintaan yang melaluinya mencatat amaran kuat supaya
+// matlamat "fail closed" tidak bertukar menjadi senyap.
+function authEnforced_() {
+  if (!AUTH_ENFORCED) {
+    warnInsecureAuth_('pemalar AUTH_ENFORCED dalam Code.gs ditetapkan kepada false');
+    return false;
+  }
+  let raw = '';
+  try {
+    if (typeof PropertiesService !== 'undefined' && PropertiesService && PropertiesService.getScriptProperties) {
+      raw = String(PropertiesService.getScriptProperties().getProperty(AUTH_DISABLED_PROPERTY) || '')
+        .trim().toLowerCase();
+    }
+  } catch (e) {
+    raw = '';
+  }
+  if (['true', '1', 'ya', 'yes'].indexOf(raw) < 0) return true;
+  warnInsecureAuth_('Script Property ' + AUTH_DISABLED_PROPERTY + ' = true');
+  return false;
+}
 
+function warnInsecureAuth_(cause) {
+  const message = 'AMARAN KESELAMATAN: pengesahan pelayan PTIS DIMATIKAN (' + cause + '). ' +
+    'Setiap permintaan kini dilayan sebagai admin dan data peribadi boleh dibaca. ' +
+    'Pulihkan pengesahan serta-merta selepas kerja kecemasan selesai.';
+  try {
+    if (typeof console !== 'undefined' && console && typeof console.error === 'function') console.error(message);
+  } catch (e) { /* abaikan */ }
+  Logger.log(message);
+}
+
+function verifyUser_(idToken) {
   const denied = function (message, code) {
     const err = new Error(message || 'Sila log masuk dengan akaun rasmi.');
     err.code = code || 'AUTH_REQUIRED';
     return err;
   };
+
+  // Tiada GOOGLE_CLIENT_ID = tiada cara mengesahkan ID token. Gagal tertutup:
+  // tolak permintaan. Jangan sekali-kali memberi peranan pentadbir secara
+  // tersirat kerana konfigurasi yang tidak lengkap.
+  if (!GOOGLE_CLIENT_ID) {
+    throw denied('Pelayar PTIS belum dikonfigurasikan (GOOGLE_CLIENT_ID kosong), jadi log masuk dimatikan.', 'AUTH_REQUIRED');
+  }
+
   if (!idToken) throw denied();
 
-  const res = UrlFetchApp.fetch(
-    'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken),
-    { muteHttpExceptions: true }
-  );
-  if (res.getResponseCode() !== 200) throw denied();
+  // Sahkan token dengan Google sekali sahaja, kemudian simpan e-mel yang telah
+  // disahkan dalam cache. Peranan tetap diambil semula pada setiap permintaan
+  // supaya perubahan dalam tab Users berkuat kuasa serta-merta.
+  let email = '';
+  let cache = null;
+  let cacheKey = '';
+  try {
+    if (typeof CacheService !== 'undefined' && CacheService && CacheService.getScriptCache &&
+        Utilities.computeDigest && Utilities.DigestAlgorithm && Utilities.base64EncodeWebSafe) {
+      cache = CacheService.getScriptCache();
+      const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(idToken));
+      cacheKey = 'ptis_tok_' + Utilities.base64EncodeWebSafe(digest).slice(0, 40);
+    }
+  } catch (e) { cache = null; }
 
-  const info = JSON.parse(res.getContentText());
-  if (info.aud !== GOOGLE_CLIENT_ID || String(info.email_verified) !== 'true') throw denied();
+  if (cache && cacheKey) {
+    const cachedEmail = cache.get(cacheKey);
+    if (cachedEmail) email = cachedEmail;
+  }
 
-  const email = String(info.email || '').trim().toLowerCase();
+  if (!email) {
+    const res = UrlFetchApp.fetch(
+      'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken),
+      { muteHttpExceptions: true }
+    );
+    if (res.getResponseCode() !== 200) throw denied();
+
+    const info = JSON.parse(res.getContentText());
+    if (info.aud !== GOOGLE_CLIENT_ID || String(info.email_verified) !== 'true') throw denied();
+
+    email = String(info.email || '').trim().toLowerCase();
+    const exp = Number(info.exp || 0);
+    const ttl = Math.max(0, Math.min(21600, exp - Math.floor(Date.now() / 1000) - 30));
+    if (cache && cacheKey && ttl > 10 && email) {
+      try { cache.put(cacheKey, email, ttl); } catch (e) { /* abaikan kegagalan cache */ }
+    }
+  }
+
   const domain = email.split('@')[1] || '';
   if (ALLOWED_DOMAINS.indexOf(domain.toLowerCase()) < 0) {
     throw denied('Akaun ini tidak dibenarkan mengakses PTIS.', 'AUTH_FORBIDDEN');
@@ -709,6 +1268,20 @@ function resolveRole_(email) {
     const role = String(row.role || '').trim().toLowerCase();
     return ROLES.indexOf(role) >= 0 ? role : DEFAULT_ROLE;
   }
+
+  const at = target.lastIndexOf('@');
+  const localPart = at > 0 ? target.slice(0, at) : target;
+  const domain = at > 0 ? target.slice(at + 1) : '';
+
+  // Akaun pelajar DELIMa (m-1234567@moe-dl.edu.my, murid…) bukan kakitangan:
+  // akses ditolak melainkan disenaraikan secara eksplisit dalam tab Users.
+  if (domain === 'moe-dl.edu.my' && /^(m-\d+|murid)/i.test(localPart)) return '';
+
+  // Kakitangan DELIMa yang tidak tersenarai hanya boleh membaca.
+  if (domain === 'moe-dl.edu.my') return 'viewer';
+
+  // Setiap akaun baharu (termasuk @moe.gov.my yang tidak tersenarai) bermula
+  // sebagai viewer: hanya pentadbir boleh memberi akses tulis melalui tab Users.
   return DEFAULT_ROLE;
 }
 
@@ -731,13 +1304,75 @@ function readUsers_() {
   }).filter(function (rec) { return rec.email; });
 }
 
+// Buang medan peribadi daripada respons untuk peranan yang tidak dibenarkan,
+// supaya nilai sensitif tidak terlepas kembali ke pelayar melalui respons
+// create/update (nilai lama dikekalkan dalam helaian, tetapi tidak dihantar).
+function redactRecord_(name, record, role) {
+  const out = Object.assign({}, record);
+  hiddenFields_(name, role).forEach(function (field) {
+    if (Object.prototype.hasOwnProperty.call(out, field)) out[field] = '';
+  });
+  return out;
+}
+
+// Sisip banyak baris dalam satu panggilan setValues (import/pemulihan).
+function appendRecords_(name, items) {
+  if (!items || !items.length) return 0;
+  const sheet = getSheet_(name);
+  ensureHeaders_(sheet, name);
+  const headers = getHeaders_(sheet);
+  const now = new Date().toISOString();
+
+  const values = items.map(function (input) {
+    const clean = Object.assign({}, input || {});
+    const record = {};
+    headers.forEach(function (header) {
+      if (!header) return;
+      record[header] = clean[header] !== undefined ? clean[header] : '';
+    });
+    if (!record.id) record.id = Utilities.getUuid();
+    record.createdAt = record.createdAt || now;
+    record.updatedAt = now;
+    return headers.map(function (header) {
+      return serializeCell_(header, record[header]);
+    });
+  });
+
+  const startRow = Math.max(sheet.getLastRow() + 1, 2);
+  sheet.getRange(startRow, 1, values.length, headers.length).setValues(values);
+  headers.forEach(function (header, i) {
+    if (!header) return;
+    sheet.getRange(startRow, i + 1, values.length, 1).setNumberFormat(
+      NUMBER_FIELDS.indexOf(header) >= 0 ? '0.##' : '@'
+    );
+  });
+  return values.length;
+}
+
 function canSeePersonal_(role) {
   // role undefined = konteks skrip (import satu kali), bukan permintaan HTTP.
   return !role || role === 'admin';
 }
 
+// Medan yang mesti dikosongkan/diabaikan untuk peranan ini.
+//  - bukan pentadbir  → PERSONAL_FIELDS penuh (Pasukan PII)
+//  - viewer           → tambah medan hubungan Organisasi (ahli/admin masih nampak)
+function hiddenFields_(name, role) {
+  const fields = canSeePersonal_(role) ? [] : (PERSONAL_FIELDS[name] || []).slice();
+  if (role === 'viewer') {
+    (VIEWER_HIDDEN_FIELDS[name] || []).forEach(function (field) {
+      if (fields.indexOf(field) < 0) fields.push(field);
+    });
+  }
+  return fields;
+}
+
 function canWrite_(user) {
-  return !user || user.role !== 'viewer';
+  // Pengguna tidak diketahui (undefined/null atau bukan objek) BUKAN pentadbir:
+  // baca sahaja. Hanya peranan yang tersenarai secara eksplisit boleh menulis,
+  // supaya peranan tidak sah atau hilang tidak membuka akses tulis.
+  if (!user || typeof user !== 'object') return false;
+  return user.role === 'admin' || user.role === 'ahli';
 }
 
 function assertCanWrite_(user) {
@@ -767,7 +1402,13 @@ function uploadFile_(req) {
 
   const name = String(req.name || 'lampiran').replace(/[\\\/:*?"<>|]/g, '_').slice(0, 200);
   const file = getUploadFolder_().createFile(Utilities.newBlob(bytes, mime, name));
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  try {
+    // Utamakan perkongsian dalam domain (lebih ketat daripada pautan awam).
+    file.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (e) {
+    // Sesetengah domain menyekat perkongsian domain; jatuh balik ke pautan.
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  }
 
   return { id: file.getId(), name: name, mime: mime, size: bytes.length, url: file.getUrl() };
 }
@@ -812,7 +1453,7 @@ function serializeCell_(header, value) {
     return Utilities.formatDate(value, TIMEZONE, 'yyyy-MM-dd');
   }
 
-  let text = String(value);
+  let text = String(value).replace(/^'+/, '');
   // Cegah formula injection apabila pengguna menaip teks bermula dengan = + - @
   if (/^[=+\-@]/.test(text)) text = "'" + text;
   return text;
