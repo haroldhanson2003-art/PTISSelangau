@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dasar Privasi</title>
+  <meta name="description" content="Dasar Privasi PTIS - cara data peribadi dikumpul, digunakan dan dilindungi.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="assets/img/favicon-64.png?v=2.5.7" type="image/png" sizes="64x64">
+  <link rel="stylesheet" href="assets/css/app.css?v=2.5.7">
+  <link rel="stylesheet" href="assets/css/policy.css?v=2.5.7">
+</head>
+<body>
+  <a class="skip-link" href="#content">Langkau ke kandungan</a>
+  <main class="policy" id="content">
+    <a class="back-link" href="index.html">&larr; Kembali ke PTIS</a>
+    <h1>Dasar Privasi</h1>
+    <p class="sub">Dasar Privasi PTIS - cara data peribadi dikumpul, digunakan dan dilindungi.</p>
+    <section class="lang-block" lang="ms">
+      <span class="lang-label">Bahasa Malaysia</span>
+      <p>Dasar Privasi ini menerangkan cara Sistem Pengurusan Pasukan Teknikal ICT Sekolah Daerah Selangau (PTIS) mengumpul, menggunakan, memproses dan melindungi data peribadi pengguna. Ia dirangka selaras dengan Akta Perlindungan Data Peribadi 2010, ISO/IEC 27001 dan Akta Keselamatan Siber 2024 (Akta 854).</p>
+      <ul>
+      <li><strong>1. Data yang dikumpul</strong> &mdash; nama, e-mel rasmi, peranan (admin/ahli/pemantau), nombor telefon, serta rekod pergerakan, kunjung bantu, peralatan ICT dan organisasi sekolah.</li>
+      <li><strong>2. Data peribadi</strong> &mdash; nombor kad pengenalan, nombor telefon, e-mel dan alamat disimpan dalam tab Pasukan. Medan ini hanya dipaparkan kepada pentadbir; pelayan mengosongkan medan tersebut dalam respons kepada ahli.</li>
+      <li><strong>3. Pengesahan</strong> &mdash; log masuk menggunakan Google Identity Services (OAuth 2.0). PTIS tidak menyimpan kata laluan dan tidak menggunakan kuki untuk pengesahan. Token ID disahkan di pelayan Google Apps Script, dan e-mel yang telah disahkan disimpan sementara sebagai hash SHA-256 sehingga token tamat tempoh.</li>
+      <li><strong>4. Penyimpanan</strong> &mdash; data disegerakkan ke Google Sheets dalam akaun rasmi pasukan. Sandaran JSON disimpan dalam folder Google Drive yang aksesnya terhad kepada pentadbir.</li>
+      <li><strong>5. Kitaran hayat dan pemadaman</strong> &mdash; data disimpan selagi diperlukan untuk pengurusan pasukan dan pelaporan rasmi. Pemadaman dibuat melalui proses yang diluluskan dan diselia pentadbir, selaras dengan Akta Arkib Negara 2003 (Akta 629) bagi rekod awam.</li>
+      <li><strong>6. Keselamatan</strong> &mdash; semua trafik melalui HTTPS/TLS, dengan CSP dan HSTS pada pelayar. Akses terhad kepada domain moe.gov.my dan moe-dl.edu.my, dan kawalan peranan dikuatkuasakan di pelayan.</li>
+      <li><strong>7. Hak pengguna</strong> &mdash; pengguna boleh meminta akses, pembetulan dan pemadaman data peribadi mereka melalui pentadbir pasukan.</li>
+      </ul>
+      <p>Hubungi: <a href="mailto:haroldhanson@moe.gov.my">haroldhanson@moe.gov.my</a></p>
+    </section>
+    <section class="lang-block" lang="en">
+      <span class="lang-label">English</span>
+      <p>This Privacy Policy explains how the Pasukan Teknikal ICT Sekolah Daerah Selangau management system (PTIS) collects, uses, processes and protects personal data. It is framed with reference to the Personal Data Protection Act 2010, ISO/IEC 27001 and the Cyber Security Act 2024 (Act 854).</p>
+      <ul>
+      <li><strong>1. Data we collect</strong> &mdash; name, official e-mail, role (admin/member/observer), phone number, and movement, support-visit, ICT equipment and school organisation records.</li>
+      <li><strong>2. Personal data</strong> &mdash; identity card number, phone number, e-mail and address are stored in the Pasukan tab. Only administrators see these fields; the server blanks them in responses to members.</li>
+      <li><strong>3. Authentication</strong> &mdash; sign-in uses Google Identity Services (OAuth 2.0). PTIS stores no passwords and uses no cookies for authentication. The ID token is verified on the Google Apps Script server, and the verified e-mail is held briefly as a SHA-256 hash until the token expires.</li>
+      <li><strong>4. Storage</strong> &mdash; data is synchronised to Google Sheets in the team official account. JSON backups are kept in a Google Drive folder restricted to administrators.</li>
+      <li><strong>5. Retention and deletion</strong> &mdash; data is retained while needed for team management and official reporting. Deletion follows an approved process supervised by an administrator, in line with the National Archives Act 2003 (Act 629) for public records.</li>
+      <li><strong>6. Security</strong> &mdash; all traffic uses HTTPS/TLS, with CSP and HSTS in the browser. Access is limited to the moe.gov.my and moe-dl.edu.my domains, and role controls are enforced server-side.</li>
+      <li><strong>7. Your rights</strong> &mdash; you may request access to, correction of, or deletion of your personal data through the team administrator.</li>
+      </ul>
+      <p>Contact: <a href="mailto:haroldhanson@moe.gov.my">haroldhanson@moe.gov.my</a></p>
+    </section>
+    <p class="foot">&copy; <span class="js-year">2025</span> Pasukan Teknikal ICT Sekolah Daerah Selangau &middot; PTIS</p>
+  </main>
+  <script src="assets/js/year.js?v=2.5.7"></script>
+</body>
+</html>

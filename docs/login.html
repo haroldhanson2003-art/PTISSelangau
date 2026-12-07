@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Log masuk · PTIS</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="assets/img/favicon-64.png?v=2.5.7" type="image/png" sizes="64x64">
+  <!-- Warna asas ditulis terus dalam <head>. Jika app.css lambat atau gagal
+       dimuatkan (cache lama), halaman kekal gelap dan tidak berkelip putih. -->
+  <link rel="stylesheet" href="assets/css/boot.css?v=2.5.7">
+  <link rel="stylesheet" href="assets/css/app.css?v=2.5.7">
+</head>
+<body class="auth-page">
+  <main class="auth-gate">
+    <div class="auth-shell">
+
+      <section class="auth-brand" aria-labelledby="authBrandTitle">
+        <div class="auth-brand-mark">
+          <img src="assets/img/logo.png" alt="Logo Pasukan Teknikal ICT Sekolah Daerah Selangau">
+        </div>
+        <span class="auth-eyebrow">PPD Selangau · Sarawak</span>
+        <h1 id="authBrandTitle">Pasukan Teknikal ICT Sekolah Daerah Selangau</h1>
+        <p class="auth-lede">Satu sistem untuk 23 sekolah di daerah Selangau. Semua rekod disimpan dalam Google Sheets pasukan.</p>
+
+        <ul class="auth-notes">
+          <li><span>01</span><div><strong>Pergerakan</strong><small>Lawatan dan tugasan pasukan ke sekolah</small></div></li>
+          <li><span>02</span><div><strong>Kunjung Bantu</strong><small>Laporan bimbingan, draf atau disahkan</small></div></li>
+          <li><span>03</span><div><strong>Peralatan ICT</strong><small>Inventori peralatan setiap sekolah</small></div></li>
+          <li><span>04</span><div><strong>Kontrak ICT</strong><small>Tempoh kontrak dan vendor yang dilantik</small></div></li>
+        </ul>
+
+        <div class="auth-brand-foot">
+          <div class="auth-jdn">
+            <span class="auth-jdn-dot" aria-hidden="true"></span>
+            <div><strong>JDN</strong><small>Digital di Jari, Semua Jadi Easy</small></div>
+          </div>
+          <span class="auth-brand-version">v2.5.7</span>
+        </div>
+      </section>
+
+      <section class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+        <div class="auth-card-head">
+          <span class="auth-eyebrow">Akaun KPM</span>
+          <h2 id="authTitle">Log masuk</h2>
+          <p>Tekan butang di bawah, kemudian pilih akaun KPM anda.</p>
+        </div>
+
+        <!-- Butang GIS dirender di sini tetapi dibuat lutsinar. Butang yang
+             kelihatan ialah .auth-google-btn (gaya kita sendiri), kerana iframe
+             GIS membawa latar putih di sekeliling pil dan ia tidak boleh
+             digayakan dari luar. Klik tetap sampai ke iframe GIS di bawah. -->
+        <div class="auth-google">
+          <span class="auth-google-btn" aria-hidden="true">
+            <span class="auth-google-badge">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.2l7.8 6.1C12.2 13.2 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z"/><path fill="#FBBC05" d="M10.3 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.8-6.1C1 16.5 0 20.1 0 24s1 7.5 2.5 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2.1 15.4-5.7l-7.6-5.9c-2.1 1.4-4.8 2.4-7.8 2.4-6.4 0-11.8-3.7-13.7-9.1l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
+            </span>
+            <span>Log masuk dengan Google</span>
+          </span>
+          <div id="authButton" class="auth-google-hit"></div>
+        </div>
+        <p id="authError" class="auth-error" role="alert" hidden></p>
+
+        <div class="auth-or" aria-hidden="true"><span>atau</span></div>
+
+        <button type="button" class="btn auth-demo" id="authDemo">Buka mod demo</button>
+        <p class="auth-demo-note">Data contoh disimpan dalam pelayar ini sahaja. Tiada sambungan ke Google Sheets.</p>
+
+        <div class="auth-card-foot">
+          <span class="auth-lock">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            Akaun KPM sahaja
+          </span>
+          <button type="button" class="auth-help" id="authReset">Halaman tidak berfungsi? Kosongkan cache</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="assets/js/config.js?v=2.5.7"></script>
+  <script src="assets/js/auth.js?v=2.5.7"></script>
+  <script src="assets/js/store.js?v=2.5.7"></script>
+  <script src="assets/js/boot.js?v=2.5.7"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+html, body { background: #07090c; color: #eef2f7; }
+    .policy { max-width: 860px; margin: 0 auto; padding: 24px 20px 64px; }
+    .policy .back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; color: #e6605f; text-decoration: none; font-size: .92rem; }
+    .policy .back-link:hover { text-decoration: underline; }
+    .policy h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
+    .policy .sub { color: #8f9aab; margin: 0 0 32px; }
+    .policy h2 { font-size: 1.15rem; margin: 32px 0 12px; }
+    .policy p { line-height: 1.7; margin: 0 0 14px; }
+    .policy ul { line-height: 1.7; margin: 0 0 14px; padding-left: 20px; }
+    .policy li { margin: 0 0 8px; }
+    .policy a { color: #e6605f; }
+    .policy .lang-block { margin-bottom: 40px; }
+    .policy .lang-label { display: inline-block; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: #8f9aab; background: #151920; border: 1px solid rgba(255,255,255,.09); padding: 4px 10px; border-radius: 8px; margin-bottom: 16px; }
+    .policy .foot { margin-top: 48px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.09); color: #8f9aab; font-size: .9rem; }
