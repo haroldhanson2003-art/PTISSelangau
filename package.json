@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "PTIS · Sistem pengurusan Pasukan Teknikal ICT Sekolah Daerah Selangau dengan Google Sheets sebagai pangkalan data.",
+  "description": "PTIS \u00b7 Sistem pengurusan Pasukan Teknikal ICT Sekolah Daerah Selangau dengan Google Sheets sebagai pangkalan data.",
   "scripts": {
     "dev": "node tools/serve.mjs",
     "start": "node tools/serve.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "build:pages": "rm -rf dist && mkdir -p dist && cp -r index.html login.html privacy.html security.html disclaimer.html copyright.html manifest.webmanifest sw.js _headers assets dist/"
   },
   "engines": {
     "node": ">=18"

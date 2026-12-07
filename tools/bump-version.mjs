@@ -29,7 +29,15 @@ const edits = [
   { path: 'sw.js', find: `ptis-v${from}`, replace: `ptis-v${next}` },
   { path: 'index.html', find: `?v=${from}`, replace: `?v=${next}`, all: true },
   { path: 'login.html', find: `?v=${from}`, replace: `?v=${next}`, all: true },
-  { path: 'index.html', find: `Versi ${from}`, replace: `Versi ${next}`, all: true }
+  { path: 'index.html', find: `Versi ${from}`, replace: `Versi ${next}`, all: true },
+  { path: 'assets/js/i18n.js', find: `?v=${from}`, replace: `?v=${next}`, all: true },
+  { path: 'privacy.html', find: `?v=${from}`, replace: `?v=${next}`, all: true },
+  { path: 'security.html', find: `?v=${from}`, replace: `?v=${next}`, all: true },
+  { path: 'disclaimer.html', find: `?v=${from}`, replace: `?v=${next}`, all: true },
+  { path: 'copyright.html', find: `?v=${from}`, replace: `?v=${next}`, all: true },
+  { path: 'assets/js/ui.js', find: `?v=${from}`, replace: `?v=${next}`, all: true },
+  // Lencana versi yang dipaparkan pada skrin log masuk (v2.5.1 -> v2.5.2).
+  { path: 'login.html', find: `>v${from}<`, replace: `>v${next}<`, all: true }
 ];
 
 let changed = 0;
@@ -42,6 +50,21 @@ for (const edit of edits) {
   writeFileSync(edit.path, out, 'utf8');
   changed += 1;
   console.log(`  ${edit.path}: ${edit.find} -> ${edit.replace}`);
+}
+
+// APP_VERSION dalam Apps Script tidak mengikut ?v= pelayar; ia boleh berada di
+// versi berbeza (contoh 1.3.0), jadi kemas kini melalui corak dan bukan `from`.
+const codePath = 'apps-script/Code.gs';
+const codeSrc = readFileSync(codePath, 'utf8');
+const appVer = codeSrc.match(/const APP_VERSION = '(\d+\.\d+\.\d+)'/);
+if (appVer && appVer[1] !== next) {
+  writeFileSync(
+    codePath,
+    codeSrc.replace(/const APP_VERSION = '\d+\.\d+\.\d+'/, `const APP_VERSION = '${next}'`),
+    'utf8'
+  );
+  console.log(`  ${codePath}: APP_VERSION ${appVer[1]} -> ${next}`);
+  changed += 1;
 }
 
 if (!changed) {
