@@ -80,7 +80,7 @@ const VIEWER_HIDDEN_FIELDS = {
 const BACKUP_FOLDER = 'PTIS Sandaran';
 const BACKUP_PREFIX = 'ptis-sandaran-';
 const RESTORE_MAX_ROWS = 5000;
-const APP_VERSION = '2.5.9';
+const APP_VERSION = '2.5.10';
 const SHEET_ALIASES = {
   pergerakan: 'Pergerakan',
   kunjungbantu: 'KunjungBantu',

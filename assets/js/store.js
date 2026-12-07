@@ -101,11 +101,18 @@
     const localEmail = String(saved.officialEmail || '').trim();
     const officialEmail = serverEmail || (remote ? '' : localEmail) || APP_CONFIG.officialEmail || '';
 
+    // Token: bagi endpoint terbina dalam, sentiasa guna apiToken dari config.js
+    // dan abaikan nilai tersimpan. Medan Tetapan yang tersalah isi pernah
+    // mematikan penyegerakan (TOKEN_INVALID) untuk seluruh pelayar itu.
+    const builtinEndpoint = !url || url === String(APP_CONFIG.appsScriptUrl || '').trim();
+    const savedToken = Object.prototype.hasOwnProperty.call(saved, 'token')
+      ? String(saved.token || '')
+      : String(APP_CONFIG.apiToken || '');
+    const token = builtinEndpoint ? String(APP_CONFIG.apiToken || '') : savedToken;
+
     return {
       url: url,
-      token: Object.prototype.hasOwnProperty.call(saved, 'token')
-        ? String(saved.token || '')
-        : (APP_CONFIG.apiToken || ''),
+      token: token,
       teamLabel: saved.teamLabel || 'Pasukan Teknikal ICT Sekolah Daerah Selangau',
       officialEmail: officialEmail
     };
