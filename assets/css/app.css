@@ -13,7 +13,7 @@
   --surface-3: #232935;
 
   --red: #c0393a;
-  --red-2: #d94a4b;
+  --red-2: #e6605f;
   --red-deep: #9f2e33;
   --yellow: #e0a82e;
   --yellow-2: #f0bf4a;
@@ -232,6 +232,25 @@ svg { display: block; }
 }
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
 
+.lang-switcher {
+  display: inline-flex; align-items: center;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: rgba(255,255,255,.04);
+  padding: 2px; gap: 2px;
+}
+.lang-btn {
+  appearance: none; border: 0; cursor: pointer;
+  height: 28px; padding: 0 10px; border-radius: 999px;
+  font: inherit; font-size: 11.5px; font-weight: 700; letter-spacing: .03em;
+  color: var(--text-2); background: transparent;
+  transition: background .15s ease, color .15s ease;
+}
+.lang-btn:hover { color: var(--text); background: rgba(255,255,255,.06); }
+.lang-btn[aria-pressed="true"], .lang-btn.is-active {
+  color: #17120a;
+  background: linear-gradient(180deg, #edb94b, #dda32c);
+}
+
 .mode-pill {
   display: inline-flex; align-items: center; gap: 7px;
   height: 32px; padding: 0 12px; border-radius: 999px;
@@ -293,6 +312,10 @@ main {
   border-top: 1px solid var(--line);
 }
 .foot-sep { opacity: .5; }
+.foot-nav { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.foot-nav a { color: var(--red-2); text-decoration: none; }
+.foot-nav a:hover, .foot-nav a:focus-visible { color: var(--yellow-2); text-decoration: underline; }
+.foot-nav a:focus-visible { outline: 2px solid var(--red-2); outline-offset: 2px; border-radius: 4px; }
 
 .bottomnav, .menu-btn { display: none; }
 .scrim { display: none; }
@@ -311,7 +334,7 @@ main {
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn-primary { background: var(--red); color: #fff; box-shadow: 0 8px 20px rgba(192, 57, 58, .22); }
-.btn-primary:hover:not(:disabled) { background: var(--red-2); box-shadow: 0 0 0 1px rgba(224,168,46,.35), 0 10px 26px rgba(192,57,58,.28); }
+.btn-primary:hover:not(:disabled) { background: #b03031; box-shadow: 0 0 0 1px rgba(224,168,46,.35), 0 10px 26px rgba(192,57,58,.28); }
 .btn-gold { background: var(--yellow); color: #17130a; box-shadow: 0 8px 22px rgba(224, 168, 46, .22); }
 .btn-gold:hover:not(:disabled) { background: var(--yellow-2); box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 10px 24px rgba(224,168,46,.28); }
 .btn-glass {
@@ -971,7 +994,6 @@ main {
 .auth-card { width: 100%; max-width: 360px; display: grid; gap: 14px; justify-items: center; text-align: center; padding: 28px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .auth-card h1 { margin: 0; font-size: 22px; }
 .auth-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
-.auth-button { min-height: 44px; display: flex; justify-content: center; }
 .auth-error { color: #f0a8a9 !important; }
 .auth-help { font-size: 11.5px; color: var(--muted); background: none; border: 0; padding: 2px; font: inherit; font-size: 11.5px; text-decoration: underline; cursor: pointer; }
 .auth-help:hover { color: var(--text); }
@@ -2730,7 +2752,6 @@ a.link-quiet { color: #93a0b1; }
 .auth-card .btn { justify-content: center; width: 100%; }
 .auth-help { color: #8b98aa; }
 .auth-help:hover { color: var(--yellow-2); }
-.auth-button { width: 100%; }
 
 /* ==========================================================================
    SIGNATURE v2.3 · lapisan reka bentuk
@@ -3616,62 +3637,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
-/* ------------------------------------------------- v2.3.5 · butang Google */
-
-/* Butang GIS dirender sebagai div/iframe berlebar tetap. Kunci supaya ia
-   tidak boleh terkeluar dari kad pada mana-mana lebar skrin. */
-.auth-button {
-  width: 100%;
-  max-width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-.auth-button > div,
-.auth-button iframe {
-  max-width: 100% !important;
-  min-width: 0 !important;
-}
-.auth-card { overflow: hidden; }
-
-/* ------------------------------------------------- v2.3.6 · butang Google */
-
-/* Jangan potong butang GIS: ia diskalakan oleh auth.js supaya muat.
-   Di sini kita hanya pastikan bekas tidak melimpah kad. */
-.auth-button {
-  width: 100%;
-  max-width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: visible;
-}
-.auth-button > div,
-.auth-button iframe {
-  max-width: none !important;
-}
-.auth-card { overflow: hidden; }
-
-/* ------------------------------------------------- v2.3.7 · butang Google */
-
-/* Butang GIS `medium`/`large` mengikut lebar kad; jangan potong atau
-   melimpah keluar kad pada mana-mana lebar skrin. */
-.auth-button {
-  width: 100%;
-  max-width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-.auth-button > div,
-.auth-button iframe { max-width: 100% !important; }
-.auth-card { overflow: hidden; }
-
 /* ------------------------------------------------- v2.3.8 · kad log masuk */
 
 /* Butang Google (GIS) mempunyai lebar minimum sendiri ±350px walaupun
@@ -3685,17 +3650,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 @media (max-width: 440px) {
   .auth-card { max-width: 100%; padding: 26px 14px; }
 }
-.auth-button {
-  width: 100%;
-  max-width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-.auth-button > div,
-.auth-button iframe { max-width: 100% !important; }
 
 /* ==========================================================================
    v2.4 · halaman log masuk (seni bina dua panel)
@@ -3939,18 +3893,6 @@ body.auth-page {
   color: #cfd8e4;
 }
 
-/* Butang Google: bekas penuh, isi GIS ditengahkan. */
-.auth-button {
-  width: 100%;
-  max-width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 4px;
-  overflow: visible;
-}
-
 .auth-error {
   margin: 0;
   padding: 9px 11px;
@@ -4171,7 +4113,6 @@ body.auth-page {
 
 /* Butang GIS `large`/`medium` tinggi 40px; butang demo mesti sama supaya
    baris tindakan seimbang. */
-.auth-button { min-height: 40px; }
 .auth-demo {
   height: 40px;
   min-height: 40px;

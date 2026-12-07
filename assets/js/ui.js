@@ -14,24 +14,39 @@
     return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
   }
 
-  function badge(status) {
+  function badge(status, label) {
     if (!status) return '<span class="muted">—</span>';
     const tone = STATUS_TONE[status] || 'neutral';
-    return '<span class="badge badge--' + tone + '"><span class="badge-dot"></span>' + esc(status) + '</span>';
+    return '<span class="badge badge--' + tone + '"><span class="badge-dot"></span>' + esc(label || status) + '</span>';
+  }
+
+  /* Active UI language, tolerant of ui.js loading before i18n.js. */
+  function activeLang() {
+    return (window.I18N && window.I18N.lang === 'en') ? 'en' : 'ms';
+  }
+
+  function activeLocale() {
+    return activeLang() === 'en' ? 'en-MY' : 'ms-MY';
+  }
+
+  /* Default labels only — caller-supplied strings always win. */
+  function pick(ms, en) {
+    return activeLang() === 'en' ? en : ms;
   }
 
   function fmtDate(value, style) {
     if (!value) return '—';
     const d = parseDate(value);
     if (!d) return esc(value);
+    const loc = activeLocale();
     try {
       if (style === 'short') {
-        return new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'short' }).format(d);
+        return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short' }).format(d);
       }
       if (style === 'long') {
-        return new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+        return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
       }
-      return new Intl.DateTimeFormat('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+      return new Intl.DateTimeFormat(loc, { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
     } catch (e) {
       return esc(value);
     }
@@ -52,7 +67,7 @@
     const d = new Date(value);
     if (isNaN(d)) return esc(value);
     try {
-      return new Intl.DateTimeFormat('ms-MY', {
+      return new Intl.DateTimeFormat(activeLocale(), {
         day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
       }).format(d);
     } catch (e) {
@@ -63,14 +78,15 @@
   function relative(value) {
     const d = new Date(value);
     if (isNaN(d)) return '';
+    const en = activeLang() === 'en';
     const diff = Date.now() - d.getTime();
     const mins = Math.round(diff / 60000);
-    if (mins < 1) return 'baru sahaja';
-    if (mins < 60) return mins + ' minit lalu';
+    if (mins < 1) return en ? 'just now' : 'baru sahaja';
+    if (mins < 60) return en ? mins + ' m ago' : mins + ' minit lalu';
     const hours = Math.round(mins / 60);
-    if (hours < 24) return hours + ' jam lalu';
+    if (hours < 24) return en ? hours + ' h ago' : hours + ' jam lalu';
     const days = Math.round(hours / 24);
-    if (days < 30) return days + ' hari lalu';
+    if (days < 30) return en ? days + ' d ago' : days + ' hari lalu';
     return fmtDate(value);
   }
 
@@ -110,7 +126,7 @@
     const el = document.createElement('div');
     el.className = 'toast toast--' + (type || 'info');
     el.innerHTML = icon(type === 'error' ? 'alert' : type === 'success' ? 'check' : 'info') +
-      '<span>' + esc(message) + '</span><button class="toast-x" aria-label="Tutup">' + icon('x') + '</button>';
+      '<span>' + esc(message) + '</span><button class="toast-x" aria-label="' + pick('Tutup', 'Close') + '">' + icon('x') + '</button>';
     root.appendChild(el);
     requestAnimationFrame(function () { el.classList.add('in'); });
 
@@ -127,7 +143,49 @@
 
   /* -------------------------------------------------------------- dialog */
 
+  /* WCAG 2.2 · unsur boleh fokus yang kelihatan di dalam bekas dialog. */
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), ' +
+    'select, textarea, [tabindex]:not([tabindex="-1"])';
+
+  function focusableIn(container) {
+    if (!container) return [];
+    return Array.prototype.slice.call(container.querySelectorAll(FOCUSABLE)).filter(function (el) {
+      return el.offsetParent !== null && !el.hasAttribute('inert');
+    });
+  }
+
+  /* Kitaran Tab/Shift+Tab di dalam bekas; panggil hanya untuk kekunci Tab. */
+  function trapTab(container, e) {
+    const items = focusableIn(container);
+    if (!items.length) {
+      e.preventDefault();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (!container.contains(active)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+      return;
+    }
+    if (e.shiftKey && active === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function restoreFocus(el) {
+    if (!el || typeof el.focus !== 'function') return;
+    if (!document.contains(el)) return;
+    try { el.focus(); } catch (e) { /* unsur tidak boleh difokus lagi */ }
+  }
+
   let activeCleanup = null;
+  let modalPreviousFocus = null;
 
   function closeModal() {
     const root = document.getElementById('modal-root');
@@ -139,19 +197,31 @@
       activeCleanup = null;
       fn();
     }
+    const prev = modalPreviousFocus;
+    modalPreviousFocus = null;
+    restoreFocus(prev);
   }
 
   function openModal(html, options) {
     const opts = options || {};
     const root = document.getElementById('modal-root');
+    modalPreviousFocus = document.activeElement;
     root.innerHTML = '<div class="modal-backdrop" data-close="modal"></div>' + html;
     document.body.classList.add('no-scroll');
 
     const escHandler = function (e) {
       if (e.key === 'Escape') closeModal();
     };
+    const trapHandler = function (e) {
+      if (e.key !== 'Tab') return;
+      trapTab(root.querySelector('.modal'), e);
+    };
     document.addEventListener('keydown', escHandler);
-    activeCleanup = function () { document.removeEventListener('keydown', escHandler); };
+    document.addEventListener('keydown', trapHandler);
+    activeCleanup = function () {
+      document.removeEventListener('keydown', escHandler);
+      document.removeEventListener('keydown', trapHandler);
+    };
 
     root.querySelectorAll('[data-close="modal"]').forEach(function (b) {
       b.addEventListener('click', closeModal);
@@ -172,14 +242,14 @@
           '<div class="modal-head">' +
             '<div class="modal-title-wrap">' +
               '<span class="modal-icon ' + (o.danger ? 'is-danger' : '') + '">' + icon(o.danger ? 'trash' : 'info') + '</span>' +
-              '<h2 id="confirmTitle">' + esc(o.title || 'Sahkan tindakan') + '</h2>' +
+              '<h2 id="confirmTitle">' + esc(o.title || pick('Sahkan tindakan', 'Confirm action')) + '</h2>' +
             '</div>' +
-            '<button class="icon-btn" data-confirm="cancel" aria-label="Tutup">' + icon('x') + '</button>' +
+            '<button class="icon-btn" data-confirm="cancel" aria-label="' + pick('Tutup', 'Close') + '">' + icon('x') + '</button>' +
           '</div>' +
           '<div class="modal-body"><p>' + esc(o.message || '') + '</p></div>' +
           '<div class="modal-foot">' +
-            '<button class="btn btn-ghost" data-confirm="cancel">' + esc(o.cancelLabel || 'Batal') + '</button>' +
-            '<button class="btn ' + (o.danger ? 'btn-danger' : 'btn-primary') + '" data-confirm="ok">' + esc(o.confirmLabel || 'Teruskan') + '</button>' +
+            '<button class="btn btn-ghost" data-confirm="cancel">' + esc(o.cancelLabel || pick('Batal', 'Cancel')) + '</button>' +
+            '<button class="btn ' + (o.danger ? 'btn-danger' : 'btn-primary') + '" data-confirm="ok">' + esc(o.confirmLabel || pick('Teruskan', 'Continue')) + '</button>' +
           '</div>' +
         '</div>';
 
@@ -209,6 +279,7 @@
   /* --------------------------------------------------------------- panel */
 
   let panelCleanup = null;
+  let panelPreviousFocus = null;
 
   function closePanel() {
     const root = document.getElementById('drawer-root');
@@ -220,22 +291,26 @@
       panelCleanup = null;
       fn();
     }
+    const prev = panelPreviousFocus;
+    panelPreviousFocus = null;
+    restoreFocus(prev);
   }
 
   function openPanel(options) {
     const o = options || {};
     const root = document.getElementById('drawer-root');
+    panelPreviousFocus = document.activeElement;
     root.innerHTML =
       '<div class="panel-backdrop" data-close="panel"></div>' +
       '<section class="panel ' + (o.wide ? 'panel--wide' : '') + '" role="dialog" aria-modal="true" aria-labelledby="panelTitle">' +
-        '<header class="panel-head">' +
+        '<div class="panel-head">' +
           '<div>' +
             '<span class="eyebrow">' + esc(o.eyebrow || 'Rekod') + '</span>' +
             '<h2 id="panelTitle">' + esc(o.title || '') + '</h2>' +
             (o.subtitle ? '<p>' + esc(o.subtitle) + '</p>' : '') +
           '</div>' +
-          '<button class="icon-btn" data-close="panel" aria-label="Tutup">' + icon('x') + '</button>' +
-        '</header>' +
+          '<button class="icon-btn" data-close="panel" aria-label="' + pick('Tutup', 'Close') + '">' + icon('x') + '</button>' +
+        '</div>' +
         '<div class="panel-body">' + (o.content || '') + '</div>' +
         (o.footer ? '<footer class="panel-foot">' + o.footer + '</footer>' : '') +
       '</section>';
@@ -253,8 +328,17 @@
     const escHandler = function (e) {
       if (e.key === 'Escape' && !document.getElementById('modal-root').children.length) closePanel();
     };
+    const trapHandler = function (e) {
+      if (e.key !== 'Tab') return;
+      if (document.getElementById('modal-root').children.length) return;
+      trapTab(root.querySelector('.panel'), e);
+    };
     document.addEventListener('keydown', escHandler);
-    panelCleanup = function () { document.removeEventListener('keydown', escHandler); };
+    document.addEventListener('keydown', trapHandler);
+    panelCleanup = function () {
+      document.removeEventListener('keydown', escHandler);
+      document.removeEventListener('keydown', trapHandler);
+    };
 
     if (o.onMount) o.onMount(root);
     setTimeout(function () {
@@ -288,7 +372,7 @@
     if (busy) {
       btn.dataset.original = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span>' + esc(label || 'Menyimpan...');
+      btn.innerHTML = '<span class="spinner"></span>' + esc(label || pick('Menyimpan...', 'Saving...'));
     } else {
       btn.disabled = false;
       if (btn.dataset.original) btn.innerHTML = btn.dataset.original;
@@ -301,6 +385,7 @@
     badge: badge,
     fmtDate: fmtDate,
     fmtDateTime: fmtDateTime,
+    activeLocale: activeLocale,
     parseDate: parseDate,
     relative: relative,
     initials: initials,

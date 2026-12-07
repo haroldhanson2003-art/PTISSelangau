@@ -2,7 +2,7 @@
    Cache shell aplikasi supaya boleh dibuka luar talian.
    Data Google Sheets sentiasa diambil dari rangkaian (dengan cache sandaran di localStorage). */
 
-const VERSION = 'ptis-v2.5.1';
+const VERSION = 'ptis-v2.5.6';
 const CACHE = VERSION;
 const ASSET_VERSION = VERSION.replace('ptis-v', '');
 
@@ -10,16 +10,22 @@ const CORE = [
   './',
   './index.html',
   './login.html',
+  './privacy.html',
+  './security.html',
+  './disclaimer.html',
+  './copyright.html',
   './manifest.webmanifest',
   './assets/css/app.css?v=' + ASSET_VERSION,
   './assets/js/config.js?v=' + ASSET_VERSION,
   './assets/js/auth.js?v=' + ASSET_VERSION,
   './assets/js/schema.js?v=' + ASSET_VERSION,
+  './assets/js/i18n.js?v=' + ASSET_VERSION,
+  './assets/js/i18n.json?v=' + ASSET_VERSION,
   './assets/js/store.js?v=' + ASSET_VERSION,
   './assets/js/ui.js?v=' + ASSET_VERSION,
   './assets/js/app.js?v=' + ASSET_VERSION,
   './assets/img/logo.png',
-  './assets/img/favicon-64.png',
+  './assets/img/favicon-64.png?v=' + ASSET_VERSION,
   './assets/img/icon-192.png',
   './assets/img/icon-512.png'
 ];
@@ -45,26 +51,27 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // Apps Script / CDN: biarkan rangkaian
+  if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) =>
-          cached || caches.match('./index.html')
-        ))
+        .catch(() =>
+          caches.match(request, { ignoreSearch: true }).then((cached) =>
+            cached || caches.match('./index.html')
+          )
+        )
     );
     return;
   }
 
-  // Rangkaian dahulu supaya versi baharu sentiasa diambil; cache hanya
-  // digunakan apabila peranti luar talian. Ini mengelakkan campuran fail
-  // lama/baru yang boleh menyebabkan skrin kosong selepas kemas kini.
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -74,6 +81,10 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(request).then((cached) =>
+          cached || caches.match(request, { ignoreSearch: true }) || Response.error()
+        )
+      )
   );
 });

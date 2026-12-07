@@ -6,7 +6,7 @@ window.APP_CONFIG = {
   appName: 'PTIS',
   fullName: 'Pasukan Teknikal ICT Sekolah Daerah Selangau',
   organisation: 'Pasukan Teknikal ICT Sekolah Daerah Selangau',
-  version: '2.5.1',
+  version: '2.5.6',
 
   // Endpoint Apps Script yang digunakan oleh aplikasi. Nilai ini boleh dilihat dalam kod pelayar.
   appsScriptUrl: 'https://script.google.com/macros/s/AKfycbzTcMXBF4g_hOyphMrivqcXZ7V1aTskZrwjgQsgjKiZTuVJgUxDuspvG6HUSK6X8r--/exec',
@@ -64,7 +64,7 @@ window.APP_CONFIG = {
   // Kontrak ICT PPD Selangau (rujukan sah tempoh kontrak & vendor)
   ictContracts: [
     { category: 'PdT (Pentadbiran)', phase: 'PdT Fasa 1', scope: 'Sarawak (Lease-to-Use)', vendor: 'MHS Resources Sdn. Bhd. (dengan sokongan Cita Information Systems Sdn. Bhd.)', contractNo: '-', start: '2021-09-03', end: '2026-09-02', duration: 60, status: 'Tamat', coverage: 'Tamat Sept 2026; sahkan Surat Akuan Penamatan & penggantian oleh Fasa 2' },
-    { category: 'PdT (Pentadbiran)', phase: 'PdT Fasa 2', scope: 'Zon 7: Sarawak (Lease-to-Own)', vendor: 'Strateq Sdn. Bhd.', contractNo: '-', start: '2024', end: '2029', duration: 64, status: 'Aktif', coverage: 'Aktif di semua 22 PPD Selangau (3 PGB + 0-2 AKP setiap sekolah)' },
+    { category: 'PdT (Pentadbiran)', phase: 'PdT Fasa 2', scope: 'Zon 7: Sarawak (Lease-to-Own)', vendor: 'Strateq Sdn. Bhd.', contractNo: '-', start: '2024', end: '2029', duration: 64, status: 'Aktif', coverage: 'Aktif di semua 23 sekolah PPD Selangau (3 PGB + 0-2 AKP setiap sekolah)' },
     { category: 'PdP (Makmal Komputer)', phase: 'PdP Fasa 1 & Fasa 2', scope: 'Sarawak (Lease-to-Use)', vendor: 'Panel ICT KPM Serantau (cth. JAXER Sdn. Bhd. & rakan konsortium)', contractNo: '-', start: '2017', end: '2022 / 2023', duration: 60, status: 'Tamat', coverage: 'Penamatan fasa & serah terima rasmi selesai hingga 2023' },
     { category: 'PdP (Makmal Komputer)', phase: 'PdP Fasa 3', scope: 'Zon 9: Sarawak (Green ICT Lease-to-Use)', vendor: 'Panel Green ICT KPM Pusat', contractNo: '-', start: '2023/2024', end: '2029', duration: 60, status: 'Aktif', coverage: 'Meliputi 7,992 unit seluruh Sarawak' },
     { category: 'PdP (Makmal Komputer)', phase: 'PdP Fasa 4', scope: 'Zon Sarawak Utara', vendor: 'Mesiniaga Berhad', contractNo: '-', start: '2025-12-15', end: '2031', duration: 60, status: 'Aktif / Pelaksanaan', coverage: 'Sahkan sama ada Selangau di bawah sub-zon Sibu/Tengah atau Bintulu/Utara' },
