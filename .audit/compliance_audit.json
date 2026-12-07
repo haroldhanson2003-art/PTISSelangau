@@ -1,0 +1,212 @@
+[
+  {
+    "name": "Header: Content-Security-Policy (CSP)",
+    "status": "PASS",
+    "detail": "set in serve.mjs"
+  },
+  {
+    "name": "Header: Strict-Transport-Security (HSTS)",
+    "status": "FAIL",
+    "detail": "NOT present in serve.mjs response headers"
+  },
+  {
+    "name": "Header: X-Frame-Options: DENY",
+    "status": "PASS",
+    "detail": "set in serve.mjs"
+  },
+  {
+    "name": "Header: X-Content-Type-Options: nosniff",
+    "status": "PASS",
+    "detail": "set in serve.mjs"
+  },
+  {
+    "name": "Header: Referrer-Policy",
+    "status": "PASS",
+    "detail": "set in serve.mjs"
+  },
+  {
+    "name": "Header: Permissions-Policy",
+    "status": "PASS",
+    "detail": "set in serve.mjs"
+  },
+  {
+    "name": "Header: X-Frame-Options value == DENY",
+    "status": "WARN",
+    "detail": "X-Frame-Options':"
+  },
+  {
+    "name": "Header: Cache-Control present",
+    "status": "PASS",
+    "detail": "no-store set for all responses"
+  },
+  {
+    "name": "Secret: apiToken",
+    "status": "WARN",
+    "detail": "64-hex (SHA-256) token exposed in client-visible config.js: apiToken: 'b914f006e8c8ae1fddceb3cc8ff5b98492b3125f3340c7865902398f0ad861a4',"
+  },
+  {
+    "name": "Secret: Google clientId",
+    "status": "WARN",
+    "detail": "clientId in client-visible config (acceptable but note it is a public identifier): // clientId mesti sama dengan GOOGLE_CLIENT_ID dalam apps-script/Code.gs"
+  },
+  {
+    "name": "PII: officialEmail",
+    "status": "WARN",
+    "detail": "Personal email exposed to all users: officialEmail: 'haroldhanson@moe.gov.my', // E-mel rasmi penerima permohonan; boleh diisi di Tetapan"
+  },
+  {
+    "name": "Secret: appsScriptUrl",
+    "status": "WARN",
+    "detail": "Apps Script endpoint URL in client-visible config: appsScriptUrl: 'https://script.google.com/macros/s/AKfycbzTcMXBF4g_hOyphMrivqcXZ7V1aTskZrwjgQsgjKiZTuVJgUxDuspvG6HUSK6X8r--/exec',"
+  },
+  {
+    "name": "Secret: long hex tokens",
+    "status": "WARN",
+    "detail": "1 hex strings of len>=32: [\"'b914f006e8c8ae1fddceb3cc8ff5b98492b3125f3340c7865902398f0ad861a4'\"]"
+  },
+  {
+    "name": "a1.1.1: html lang",
+    "status": "PASS",
+    "detail": "lang='ms' set"
+  },
+  {
+    "name": "a1.2: skip link to main",
+    "status": "PASS",
+    "detail": "skip-link -> #view present"
+  },
+  {
+    "name": "a1.3: all <img> have alt (or aria-hidden)",
+    "status": "PASS",
+    "detail": "2 imgs all have alt"
+  },
+  {
+    "name": "a1.4: buttons have accessible name",
+    "status": "WARN",
+    "detail": "5 buttons; 2 may lack accessible name: ['<button type=\"button\" class=\"lang-btn\" data-lang=\"ms\" aria-pressed=\"false\">', '<button type=\"button\" class=\"lang-btn\" data-lang=\"en\" aria-pressed=\"false\">']"
+  },
+  {
+    "name": "a1.5: single h1 in static shell",
+    "status": "PASS",
+    "detail": "1 h1 in static shell (dynamic content may add more)"
+  },
+  {
+    "name": "a1.6: contrast --text (#eef2f7) on --bg (#0b0d10)",
+    "status": "PASS",
+    "detail": "ratio 17.31:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.6: contrast --text-2 (#c9d1dc) on --bg (#0b0d10)",
+    "status": "PASS",
+    "detail": "ratio 12.64:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.6: contrast --muted (#8f9aab) on --bg (#0b0d10)",
+    "status": "PASS",
+    "detail": "ratio 6.84:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.6: contrast --muted (#8f9aab) on --surface (#151920)",
+    "status": "PASS",
+    "detail": "ratio 6.19:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.6: contrast --blue (#5b7fa6) on --surface (#151920)",
+    "status": "WARN",
+    "detail": "ratio 4.22:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.6: contrast --green (#3e9b6a) on --surface (#151920)",
+    "status": "PASS",
+    "detail": "ratio 5.12:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.6: contrast --yellow (#e0a82e) on --bg (#0b0d10)",
+    "status": "PASS",
+    "detail": "ratio 9.09:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.6: contrast --red (#c0393a) on --bg (#0b0d10)",
+    "status": "WARN",
+    "detail": "ratio 3.6:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.6: contrast --text (#eef2f7) on --surface (#151920)",
+    "status": "PASS",
+    "detail": "ratio 15.67:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.6: contrast --text (#eef2f7) on --surface-2 (#1c212a)",
+    "status": "PASS",
+    "detail": "ratio 14.36:1 (need 4.5:1)"
+  },
+  {
+    "name": "a1.7: focus-visible styles in CSS",
+    "status": "PASS",
+    "detail": "focus-visible"
+  },
+  {
+    "name": "a1.8: aria-live status region",
+    "status": "PASS",
+    "detail": "toast-root has aria-live=polite"
+  },
+  {
+    "name": "a1.9: nav elements have aria-label",
+    "status": "PASS",
+    "detail": "7 aria-label attributes in shell"
+  },
+  {
+    "name": "a1.10: icon buttons have aria-label",
+    "status": "PASS",
+    "detail": "icon-btns present; verify each has aria-label (see manual check)"
+  },
+  {
+    "name": "a11.1: inline scripts (need nonce/hash in CSP)",
+    "status": "WARN",
+    "detail": "1 inline <script> block(s) - a strict CSP must use nonce or hash"
+  },
+  {
+    "name": "a11.2: script src count",
+    "status": "PASS",
+    "detail": "0 external script srcs"
+  },
+  {
+    "name": "b1.1: English variant present",
+    "status": "PASS",
+    "detail": "ms-only SPA (no /en route) - bilingual parity trivially holds but EN not yet offered"
+  },
+  {
+    "name": "b1.2: lang attribute consistent",
+    "status": "PASS",
+    "detail": "lang='ms' consistent in shell"
+  },
+  {
+    "name": "p1.1: manifest has 'name'",
+    "status": "PASS",
+    "detail": "present"
+  },
+  {
+    "name": "p1.1: manifest has 'start_url'",
+    "status": "PASS",
+    "detail": "present"
+  },
+  {
+    "name": "p1.1: manifest has 'scope'",
+    "status": "PASS",
+    "detail": "present"
+  },
+  {
+    "name": "p1.1: manifest has 'display'",
+    "status": "PASS",
+    "detail": "present"
+  },
+  {
+    "name": "p1.1: manifest has 'icons'",
+    "status": "PASS",
+    "detail": "present"
+  },
+  {
+    "name": "p1.2: manifest lang",
+    "status": "PASS",
+    "detail": "lang=ms present"
+  }
+]

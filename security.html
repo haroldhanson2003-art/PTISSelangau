@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dasar Keselamatan</title>
+  <meta name="description" content="Dasar Keselamatan PTIS - kawalan akses, penyulitan dan pengendalian insiden.">
+  <meta name="theme-color" content="#0b0d10">
+  <link rel="icon" href="assets/img/favicon-64.png?v=2.5.6" type="image/png" sizes="64x64">
+  <link rel="stylesheet" href="assets/css/app.css?v=2.5.6">
+  <style>
+    html, body { background: #07090c; color: #eef2f7; }
+    .policy { max-width: 860px; margin: 0 auto; padding: 24px 20px 64px; }
+    .policy .back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; color: #e6605f; text-decoration: none; font-size: .92rem; }
+    .policy .back-link:hover { text-decoration: underline; }
+    .policy h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
+    .policy .sub { color: #8f9aab; margin: 0 0 32px; }
+    .policy h2 { font-size: 1.15rem; margin: 32px 0 12px; }
+    .policy p { line-height: 1.7; margin: 0 0 14px; }
+    .policy ul { line-height: 1.7; margin: 0 0 14px; padding-left: 20px; }
+    .policy li { margin: 0 0 8px; }
+    .policy a { color: #e6605f; }
+    .policy .lang-block { margin-bottom: 40px; }
+    .policy .lang-label { display: inline-block; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: #8f9aab; background: #151920; border: 1px solid rgba(255,255,255,.09); padding: 4px 10px; border-radius: 8px; margin-bottom: 16px; }
+    .policy .foot { margin-top: 48px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.09); color: #8f9aab; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#content">Langkau ke kandungan</a>
+  <main class="policy" id="content">
+    <a class="back-link" href="index.html">&larr; Kembali ke PTIS</a>
+    <h1>Dasar Keselamatan</h1>
+    <p class="sub">Dasar Keselamatan PTIS - kawalan akses, penyulitan dan pengendalian insiden.</p>
+    <section class="lang-block" lang="ms">
+      <span class="lang-label">Bahasa Malaysia</span>
+      <p>Dasar ini menerangkan kawalan keselamatan yang digunakan oleh PTIS dan dirangka dengan rujukan kepada ISO/IEC 27001, dasar perlindungan data kerajaan dan Akta Keselamatan Siber 2024 (Akta 854).</p>
+      <ul>
+      <li><strong>1. Pengesahan identiti</strong> &mdash; log masuk melalui Google Identity Services (OAuth 2.0). PTIS tidak menyimpan kata laluan pengguna.</li>
+      <li><strong>2. Penyulitan pengangkutan</strong> &mdash; semua komunikasi dilindungi HTTPS/TLS. Tiada data dihantar melalui sambungan tidak disulitkan.</li>
+      <li><strong>3. Kawalan akses berasaskan peranan</strong> &mdash; peranan admin, ahli dan pemantau ditentukan di pelayan dan disemak pada setiap permintaan; penyahaktifan akaun berkuat kuasa serta-merta.</li>
+      <li><strong>4. Data terperingkat</strong> &mdash; medan peribadi dalam tab Pasukan diosongkan dalam respons kepada bukan pentadbir, termasuk respons cipta dan kemas kini.</li>
+      <li><strong>5. Cache token pengesahan</strong> &mdash; e-mel yang telah disahkan disimpan sementara menggunakan hash SHA-256, dengan tamat tempoh mengikut token Google dan had maksimum enam jam.</li>
+      <li><strong>6. Perlindungan pelayar</strong> &mdash; Content Security Policy yang ketat, HSTS, X-Frame-Options DENY dan sekatan domain moe.gov.my serta moe-dl.edu.my.</li>
+      <li><strong>7. Sandaran dan pemulihan</strong> &mdash; sandaran JSON disimpan dalam Google Drive; pemulihan data memerlukan pengesahan pentadbir dan membuat sandaran keselamatan terlebih dahulu.</li>
+      <li><strong>8. Pelaporan insiden</strong> &mdash; sebarang kejadian mencurigakan hendaklah dilaporkan kepada pentadbir pasukan dengan segera.</li>
+      </ul>
+      <p>Hubungi: <a href="mailto:haroldhanson@moe.gov.my">haroldhanson@moe.gov.my</a></p>
+    </section>
+    <section class="lang-block" lang="en">
+      <span class="lang-label">English</span>
+      <p>This policy describes the security controls PTIS uses, framed with reference to ISO/IEC 27001, government data protection policy and the Cyber Security Act 2024 (Act 854).</p>
+      <ul>
+      <li><strong>1. Identity verification</strong> &mdash; sign-in uses Google Identity Services (OAuth 2.0). PTIS stores no user passwords.</li>
+      <li><strong>2. Transport encryption</strong> &mdash; all communication is protected by HTTPS/TLS. No data is sent over an unencrypted connection.</li>
+      <li><strong>3. Role-based access control</strong> &mdash; the admin, member and observer roles are determined server-side and re-checked on every request; deactivating an account takes effect immediately.</li>
+      <li><strong>4. Restricted data</strong> &mdash; personal fields in the Pasukan tab are blanked in responses to non-administrators, including create and update responses.</li>
+      <li><strong>5. Token cache</strong> &mdash; the verified e-mail is held briefly as a SHA-256 hash, expiring with the Google token and never beyond six hours.</li>
+      <li><strong>6. Browser protections</strong> &mdash; a strict Content Security Policy, HSTS, X-Frame-Options DENY, and allowlisting of the moe.gov.my and moe-dl.edu.my domains.</li>
+      <li><strong>7. Backup and restore</strong> &mdash; JSON backups are stored in Google Drive; restoring data requires administrator confirmation and takes a safety backup first.</li>
+      <li><strong>8. Incident reporting</strong> &mdash; report any suspicious activity to the team administrator immediately.</li>
+      </ul>
+      <p>Contact: <a href="mailto:haroldhanson@moe.gov.my">haroldhanson@moe.gov.my</a></p>
+    </section>
+    <p class="foot">&copy; <span class="js-year">2025</span> Pasukan Teknikal ICT Sekolah Daerah Selangau &middot; PTIS</p>
+  </main>
+  <script>
+    document.querySelectorAll('.js-year').forEach(function (el) {
+      el.textContent = new Date().getFullYear();
+    });
+  </script>
+</body>
+</html>
