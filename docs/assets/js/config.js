@@ -6,10 +6,10 @@ window.APP_CONFIG = {
   appName: 'PTIS',
   fullName: 'Pasukan Teknikal ICT Sekolah Daerah Selangau',
   organisation: 'Pasukan Teknikal ICT Sekolah Daerah Selangau',
-  version: '2.5.11',
+  version: '2.5.12',
 
   // Endpoint Apps Script yang digunakan oleh aplikasi. Nilai ini boleh dilihat dalam kod pelayar.
-  appsScriptUrl: 'https://script.google.com/macros/s/AKfycbzTcMXBF4g_hOyphMrivqcXZ7V1aTskZrwjgQsgjKiZTuVJgUxDuspvG6HUSK6X8r--/exec',
+  appsScriptUrl: 'https://script.google.com/macros/s/AKfycbygwtF-__KCds19ijJG9An6wF0b1cmVP6LqpioJ-VVivOW6vsItil-9qQ9enb26WpNP/exec',
   apiToken: 'b914f006e8c8ae1fddceb3cc8ff5b98492b3125f3340c7865902398f0ad861a4',
 
   // Saluran laporan sekolah

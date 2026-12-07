@@ -2,7 +2,7 @@
    Cache shell aplikasi supaya boleh dibuka luar talian.
    Data Google Sheets sentiasa diambil dari rangkaian (dengan cache sandaran di localStorage). */
 
-const VERSION = 'ptis-v2.5.11';
+const VERSION = 'ptis-v2.5.12';
 const CACHE = VERSION;
 const ASSET_VERSION = VERSION.replace('ptis-v', '');
 
